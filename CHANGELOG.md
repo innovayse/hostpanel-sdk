@@ -5,6 +5,13 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.18.0]
+
+### Added
+
+- `IPluginHostCatalogApi` in `Hostpanel.Sdk.Plugins.Host`: an optional interface that extends `IPluginHostApi`, which does not change. `GetProductsAsync(productIds, ct)` answers a `PluginProduct` (`Id`, `Name`) for each of at most `MaxProductIds` (50) distinct product ids that exists and that the caller may see, ordered by id; any other id is left out, and more than 50 distinct ids is an `ArgumentException`. An admin-area call sees every product, hidden or retired ones included; a client-area call sees only a product the catalogue offers or the product of one of the call's client's services, so a hidden product never reaches a client page. It needs no `hostAccess` kind. A plugin checks `call.Host is IPluginHostCatalogApi` and falls back to the id when the host is older, so one that relies on it sets `minHostVersion` to the first host release that has it.
+- `PluginSdkHostReleases` has the row for SDK 3.18.0 (host release 0.11.0).
+
 ## [3.17.1]
 
 ### Fixed
