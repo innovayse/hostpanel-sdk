@@ -5,6 +5,32 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.18.0]
+
+### Added
+
+- `IPluginHostCatalogApi` in `Hostpanel.Sdk.Plugins.Host`: an optional interface that extends `IPluginHostApi`, which does not change. `GetProductsAsync(productIds, ct)` answers a `PluginProduct` (`Id`, `Name`) for each of at most `MaxProductIds` (50) distinct product ids that exists and that the caller may see, ordered by id; any other id is left out, and more than 50 distinct ids is an `ArgumentException`. An admin-area call sees every product, hidden or retired ones included; a client-area call sees only a product the catalogue offers or the product of one of the call's client's services, so a hidden product never reaches a client page. It needs no `hostAccess` kind. A plugin checks `call.Host is IPluginHostCatalogApi` and falls back to the id when the host is older, so one that relies on it sets `minHostVersion` to the first host release that has it.
+- `PluginSdkHostReleases` has the row for SDK 3.18.0 (host release 0.11.0).
+
+## [3.17.1]
+
+### Fixed
+
+- `PluginSdkHostReleases` maps 3.17.0 to Hostpanel 0.10.0, the release line that ships it, instead of an unreleased 0.11.0, so a plugin built on 3.17 can ask for the Hostpanel it actually runs on.
+
+## [3.17.0]
+
+### Added
+
+- `PluginManifest.DomainFields` (`IReadOnlyList<PluginDomainFieldSet>`, empty when the manifest has none, a `null` reads as empty like `Settings`): the `domainFields` block of manifest version 2 for registrar plugins, so a registrar can tell the host which extra registrant fields a zone needs. A `PluginDomainFieldSet` has `Zones` (lower case ASCII or punycode suffixes, the longest suffix wins), `Holder` (`PluginDomainHolder`: `Any`, `Individual`, `Organization`), `Operations` (`PluginDomainOperations` flags `Register`, `Transfer`, `ContactChange`, `All` by default) and `Fields`. A `PluginDomainField` has `Key` (passed back unchanged as the `ExtendedAttributes` key), `Label`, `Description`, `Placeholder`, `Type` (`PluginDomainFieldType`: `Text`, `Textarea`, `Select`, `Date`, `Number`, `Url`), `Required`, `Pattern`, `MinLength`, `MaxLength` and `Options` (`PluginSettingOption`). A date travels as `yyyy-MM-dd`. All members are new, so no manifest or plugin built on 3.16.x changes.
+- `PluginDomainFieldRules`: the one implementation of the rules for the host and for a plugin's tests. `Match(manifest, domainName, holder, operation)` answers the fields that apply to a domain; `Validate(fields, attributes)` answers a `PluginDomainFieldViolation` (key and `PluginDomainFieldViolationReason`: `Unknown`, `Required`, `Pattern`, `Length`, `Option`, `Format`) for every value that is refused. `IsValidKey`, `IsValidZone` and `CreatePattern` give the shapes the manifest rules use.
+- `PluginManifestChecker.Validate` checks the block with the new `PluginManifestRule` values `DomainFieldsNotRegistrar`, `DomainFieldKeyInvalid`, `DomainZoneInvalid`, `DomainZoneDuplicate`, `DomainOperationsInvalid`, `DomainFieldOptionsInvalid`, `DomainFieldPatternInvalid` and `DomainFieldLengthInvalid`. Every label, description, placeholder and option label that is a text key needs an `en` text, like the texts of settings.
+- `PluginSdkHostReleases` has the row for SDK 3.17.0 (host release 0.11.0).
+
+### Changed
+
+- The documentation of `ExtendedAttributes` on `RegistrarRegisterContext`, `RegistrarTransferContext` and `RegistrarContactContext` says the keys are the keys of the domain fields the manifest declares. The type and the values it carries are unchanged. A plugin that uses the block sets `minHostVersion` to the first host release that asks for the fields.
+
 ## [3.16.1]
 
 ### Fixed
