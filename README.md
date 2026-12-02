@@ -168,6 +168,13 @@ plugin sees no HTTP request, no token and no web framework type.
   (an unknown or settled order, a request that comes too often, or a host older than 3.11.0 that lacks the interface)
   and never reports whether it read anything, so the plugin must work without it. A callback never marks a payment
   paid itself.
+- Product names (since 3.18.0): a plugin that shows products, for example the product of a service from
+  `ListServicesAsync`, can check `call.Host is IPluginHostCatalogApi catalog` and call
+  `catalog.GetProductsAsync(productIds, ct)` for at most 50 ids. It answers a `PluginProduct` (id and name) for each
+  product the caller may see, ordered by id, and leaves the others out. An admin call sees every product, hidden or
+  retired ones included; a client call sees only a product the catalogue offers or the product of one of the client's
+  services (when the caller may view services), so a hidden product never reaches a client page. It needs no
+  `hostAccess` kind. Fall back to the id when the host is older and lacks the interface.
 - Reaching the server of one of the client's services (since 3.11.0): a plugin route on a service tab can check
   `call.Host is IPluginHostServiceConnectionApi connection` and call
   `connection.ResolveServiceConnectionAsync(serviceId, ct)`. It answers the `PanelAccountContext` a provisioning
