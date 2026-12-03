@@ -10,6 +10,7 @@ and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The remaining enums 3.19.0 declared beside their contracts move to `Hostpanel.Sdk.Plugins.Enums`, where every other enum of the package lives: `FraudScoreReason` and `FraudScoringEvent` (from `Hostpanel.Sdk.Plugins.Fraud`), `NotificationAudience`, `NotificationDeliveryOutcome` and `NotificationRecipientKind` (from `Hostpanel.Sdk.Plugins.Notifications`), and `SignInFailureReason` and `SignInResponseMode` (from `Hostpanel.Sdk.Plugins.SignIn`). Names and values are unchanged; a plugin that names one adds `using Hostpanel.Sdk.Plugins.Enums;`. No released host or plugin uses them yet. With this and 3.20.1, no enum of the package lives outside `Hostpanel.Sdk.Plugins.Enums`.
+- `PluginSdkHostReleases` names the SDK host release 0.12.0 actually ships, 3.20.2, in one row instead of the rows for 3.19.0 and 3.20.0. A row holds the SDK a host release ships, so a plugin built on 3.20.1 or 3.20.2 now maps to 0.12.0 instead of to no host at all; 3.19.x and 3.20.0 still map to 0.12.0.
 
 ## [3.20.1]
 
