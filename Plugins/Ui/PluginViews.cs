@@ -58,6 +58,17 @@ namespace Hostpanel.Sdk.Plugins.Ui;
 /// shows nothing. A plugin cannot widen the allowed origins or the sandbox flags of the frame.
 /// </para>
 /// <para>
+/// A <c>stat</c> block drawn as a badge can colour the badge by its value (since 3.20.0):
+/// <c>{ "kind": "stat", "format": "badge", "source": { "route": { "method": "get", "path": "/overview" }, "field": "status" },
+/// "toneWhen": [ { "field": "connected", "equals": true, "tone": "success" }, { "field": "connected", "equals": false, "tone": "danger" } ] }</c>.
+/// <see cref="ToneWhenProperty"/> lists 1 to <see cref="MaxToneRules"/> rules, each holding exactly <c>field</c>, <c>equals</c>
+/// and <c>tone</c>. A rule is a condition without its <c>route</c>: <c>field</c> is a dotted path into the reply of the
+/// block's own <c>source</c> route (the field the value is read from or any other one), and <c>equals</c> is compared as a
+/// condition's is. The first rule that holds gives the badge its tone, one of <see cref="BlockTones"/>; when none holds the
+/// badge is neutral, as it is without the member. The member is allowed only on a <c>stat</c> block with a
+/// <c>source</c> and <c>format</c> <c>badge</c>.
+/// </para>
+/// <para>
 /// An action that calls a route can send the reader to the address its reply holds (since 3.10.0):
 /// <c>{ "kind": "action", "label": "actions.open", "route": { "method": "post", "path": "/services/{serviceId}/login" }, "openUrlFrom": "url" }</c>.
 /// <see cref="OpenUrlFromProperty"/> names a field of the action's JSON reply that holds an absolute URL; the host opens
@@ -110,6 +121,37 @@ public static class PluginViews
     /// The interval and the number of attempts are the host's; a plugin cannot set them.
     /// </summary>
     public const string FollowUpProperty = "followUp";
+
+    /// <summary>
+    /// The member of a <c>stat</c> block listing the rules that pick its badge tone from the block's source reply (since
+    /// 3.20.0): <c>[ { "field": "connected", "equals": true, "tone": "success" } ]</c>. Each rule holds exactly
+    /// <see cref="ToneRuleFieldProperty"/>, <see cref="ToneRuleEqualsProperty"/> and <see cref="ToneRuleToneProperty"/>;
+    /// the first rule that holds wins and none holding means neutral. Allowed only on a <c>stat</c> block that has a
+    /// <c>source</c> and the <c>badge</c> format. It is optional, so a view without it renders as before.
+    /// </summary>
+    public const string ToneWhenProperty = "toneWhen";
+
+    /// <summary>The member of a tone rule holding the dotted path into the stat block's source reply that is compared.</summary>
+    public const string ToneRuleFieldProperty = "field";
+
+    /// <summary>
+    /// The member of a tone rule holding the value, or the list of 1 to <see cref="MaxConditionValues"/> values, the field
+    /// must equal, compared exactly as a condition's <c>equals</c> is.
+    /// </summary>
+    public const string ToneRuleEqualsProperty = "equals";
+
+    /// <summary>The member of a tone rule holding the tone the badge takes while the rule holds, one of <see cref="BlockTones"/>.</summary>
+    public const string ToneRuleToneProperty = "tone";
+
+    /// <summary>The most rules the <see cref="ToneWhenProperty"/> list of one block may hold.</summary>
+    public const int MaxToneRules = 20;
+
+    /// <summary>
+    /// Gets the tones of a block, the values of a badge or alert block's <c>tone</c> and of a tone rule's <c>tone</c>:
+    /// <c>neutral</c>, <c>info</c>, <c>success</c>, <c>warning</c>, <c>danger</c> and <c>primary</c>. The colour each one
+    /// is drawn in is the panel's. Compared exactly.
+    /// </summary>
+    public static IReadOnlyList<string> BlockTones { get; } = ["neutral", "info", "success", "warning", "danger", "primary"];
 
     /// <summary>The most values the <c>equals</c> list of a condition may hold.</summary>
     public const int MaxConditionValues = 20;
