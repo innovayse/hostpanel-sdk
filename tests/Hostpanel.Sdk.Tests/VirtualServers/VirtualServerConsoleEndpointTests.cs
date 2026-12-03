@@ -1,3 +1,4 @@
+using Hostpanel.Sdk.Plugins.Enums;
 using Hostpanel.Sdk.Plugins.VirtualServers;
 using static Hostpanel.Sdk.Tests.Support.ContractViolationAsserts;
 

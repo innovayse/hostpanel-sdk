@@ -1,4 +1,5 @@
 using Hostpanel.Sdk.Plugins.Diagnostics;
+using Hostpanel.Sdk.Plugins.Enums;
 
 namespace Hostpanel.Sdk.Plugins.VirtualServers;
 
@@ -16,19 +17,3 @@ public sealed partial record VirtualServerConsoleEndpoint(
     string Host,
     int Port,
     [property: SecretMember] string? Password);
-
-/// <summary>How a <see cref="VirtualServerConsoleEndpoint"/> is reached.</summary>
-public enum VirtualServerConsoleProtocol
-{
-    /// <summary>Not set. Never a valid answer; it is the default so a missing value is caught.</summary>
-    Unknown = 0,
-
-    /// <summary>A VNC (RFB) server.</summary>
-    Vnc = 1,
-
-    /// <summary>A serial console reached over a raw TCP or telnet connection.</summary>
-    Serial = 2,
-
-    /// <summary>A web console reached over HTTPS at the host and port.</summary>
-    Web = 3,
-}

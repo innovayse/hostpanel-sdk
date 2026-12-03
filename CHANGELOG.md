@@ -5,6 +5,12 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.20.1]
+
+### Fixed
+
+- `VirtualServerConsoleProtocol` moves from `Hostpanel.Sdk.Plugins.VirtualServers` to `Hostpanel.Sdk.Plugins.Enums`, in a file of its own, where every other enum of the package lives. Its name and values are unchanged; a plugin that names it adds `using Hostpanel.Sdk.Plugins.Enums;`. It shipped in 3.19.0 (published the same day) and no released host or plugin uses it yet, so the move is made as a fix rather than kept as an exception to the package layout.
+
 ## [3.20.0]
 
 Every member below is new or optional, so a plugin built on 3.19.x compiles and loads unchanged. A plugin that relies on one of them sets `minHostVersion` to the first host release that uses it (0.12.0).
