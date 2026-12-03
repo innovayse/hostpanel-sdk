@@ -5,6 +5,16 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.20.0]
+
+Every member below is new or optional, so a plugin built on 3.19.x compiles and loads unchanged. A plugin that relies on one of them sets `minHostVersion` to the first host release that uses it (0.12.0).
+
+### Added
+
+- `PluginViews.ToneWhenProperty` (`toneWhen`): a `stat` block with a `source` and `format: "badge"` can colour its badge by the reply of its own source route. It lists 1 to `PluginViews.MaxToneRules` (20) rules `{ "field", "equals", "tone" }` (`ToneRuleFieldProperty`, `ToneRuleEqualsProperty`, `ToneRuleToneProperty`): `field` is a dotted path into that reply, `equals` is compared exactly as a `visibleWhen` condition's, and the first rule that holds gives the tone. No rule holding, or no member, leaves the badge neutral as before. Example: `"toneWhen": [ { "field": "connected", "equals": true, "tone": "success" }, { "field": "connected", "equals": false, "tone": "danger" } ]`.
+- `PluginViews.BlockTones`: the tones a block takes (`neutral`, `info`, `success`, `warning`, `danger`, `primary`), the values of a badge or alert `tone` and of a tone rule's `tone`.
+- `PluginSdkHostReleases` has the row for SDK 3.20.0 (host release 0.12.0).
+
 ## [3.19.0]
 
 Every member below is new or optional, so a plugin built on 3.18.x compiles and loads unchanged. A plugin that relies on one of them sets `minHostVersion` to the first host release that uses it (0.12.0).
