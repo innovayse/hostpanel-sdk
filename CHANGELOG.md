@@ -5,6 +5,12 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.20.2]
+
+### Fixed
+
+- The remaining enums 3.19.0 declared beside their contracts move to `Hostpanel.Sdk.Plugins.Enums`, where every other enum of the package lives: `FraudScoreReason` and `FraudScoringEvent` (from `Hostpanel.Sdk.Plugins.Fraud`), `NotificationAudience`, `NotificationDeliveryOutcome` and `NotificationRecipientKind` (from `Hostpanel.Sdk.Plugins.Notifications`), and `SignInFailureReason` and `SignInResponseMode` (from `Hostpanel.Sdk.Plugins.SignIn`). Names and values are unchanged; a plugin that names one adds `using Hostpanel.Sdk.Plugins.Enums;`. No released host or plugin uses them yet. With this and 3.20.1, no enum of the package lives outside `Hostpanel.Sdk.Plugins.Enums`.
+
 ## [3.20.1]
 
 ### Fixed

@@ -1,6 +1,6 @@
-namespace Hostpanel.Sdk.Plugins.Notifications;
+namespace Hostpanel.Sdk.Plugins.Enums;
 
-/// <summary>Who a <see cref="NotificationMessage"/> is for. Values start at 1; 0 is not an audience.</summary>
+/// <summary>Who a <see cref="Notifications.NotificationMessage"/> is for. Values start at 1; 0 is not an audience.</summary>
 public enum NotificationAudience
 {
     /// <summary>
@@ -10,7 +10,7 @@ public enum NotificationAudience
     Staff = 1,
 
     /// <summary>
-    /// The client the event is about. The host sends one only with a <see cref="NotificationMessage.Recipient"/> the client
+    /// The client the event is about. The host sends one only with a <see cref="Notifications.NotificationMessage.Recipient"/> the client
     /// agreed to be reached at for notifications; a channel that cannot reach a client answers
     /// <see cref="NotificationDeliveryOutcome.Skipped"/>.
     /// </summary>

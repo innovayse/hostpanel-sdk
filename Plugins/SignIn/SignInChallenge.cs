@@ -1,3 +1,5 @@
+using Hostpanel.Sdk.Plugins.Enums;
+
 namespace Hostpanel.Sdk.Plugins.SignIn;
 
 /// <summary>Where the host sends the browser for one sign-in attempt. Since 3.19.0.</summary>
