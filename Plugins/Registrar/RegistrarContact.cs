@@ -13,7 +13,8 @@ namespace Hostpanel.Sdk.Plugins.Registrar;
 /// <param name="LastName">The registrant's last name.</param>
 /// <param name="Organization">The organization, or <see langword="null"/> for a private person.</param>
 /// <param name="Email">The e-mail address.</param>
-/// <param name="Phone">The phone number, as the host stores it.</param>
+/// <param name="Phone">The phone number, as the host stores it. Prefer <see cref="PhoneNumber"/> when it is set: this text is kept
+/// for plugins built on an earlier version and has no fixed format.</param>
 /// <param name="Address1">The first address line.</param>
 /// <param name="Address2">The second address line, or <see langword="null"/>.</param>
 /// <param name="City">The city.</param>
@@ -31,4 +32,16 @@ public sealed partial record RegistrarContact(
     [property: SecretMember] string City,
     [property: SecretMember] string State,
     [property: SecretMember] string PostalCode,
-    string Country);
+    string Country)
+{
+    /// <summary>
+    /// Gets the phone number the host parsed and validated, split into country calling code and national number, or
+    /// <see langword="null"/> when the host could not parse <see cref="Phone"/> or is older than this member. Format it with
+    /// <see cref="RegistrarPhone.ToEpp"/> or from its parts; when it is <see langword="null"/>, refuse or fall back as the
+    /// plugin did before.
+    /// </summary>
+    public RegistrarPhone? PhoneNumber { get; init; }
+
+    /// <summary>Gets the fax number, parsed and validated like <see cref="PhoneNumber"/>, or <see langword="null"/> when the contact has none or the host could not parse it.</summary>
+    public RegistrarPhone? FaxNumber { get; init; }
+}

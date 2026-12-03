@@ -103,6 +103,7 @@ public static partial class PluginManifestChecker
             ?? CheckSshAgentProfile(manifest)
             ?? CheckConnectionRoles(manifest)
             ?? CheckDomainFields(manifest)
+            ?? CheckServerSettings(manifest)
             ?? CheckTextKeys(manifest);
     }
 
@@ -581,6 +582,42 @@ public static partial class PluginManifestChecker
     }
 
     /// <summary>
+    /// Checks the <c>serverSettings</c>: only a plugin that declares <see cref="PluginCapabilities.ProvisioningPanel"/> or
+    /// <see cref="PluginCapabilities.VirtualServer"/> declares any, and each has a well formed key that no other server
+    /// setting uses and no <c>connectionRole</c>, which only means something on a registrar's own settings.
+    /// </summary>
+    /// <param name="manifest">The manifest.</param>
+    /// <returns>The first violation, or <see langword="null"/>.</returns>
+    private static PluginManifestViolation? CheckServerSettings(PluginManifest manifest)
+    {
+        if (manifest.ServerSettings.Count == 0)
+        {
+            return null;
+        }
+
+        if (!manifest.Capabilities.Contains(PluginCapabilities.ProvisioningPanel, StringComparer.Ordinal)
+            && !manifest.Capabilities.Contains(PluginCapabilities.VirtualServer, StringComparer.Ordinal))
+        {
+            return new PluginManifestViolation(
+                PluginManifestRule.ServerSettingsNotAllowed,
+                $"serverSettings: only a plugin that declares the {PluginCapabilities.ProvisioningPanel} or the {PluginCapabilities.VirtualServer} capability declares them");
+        }
+
+        HashSet<string> keys = new(StringComparer.Ordinal);
+        foreach (var setting in manifest.ServerSettings)
+        {
+            if (!PluginDomainFieldRules.IsValidKey(setting.Key) || !keys.Add(setting.Key) || setting.ConnectionRole is not null)
+            {
+                return new PluginManifestViolation(
+                    PluginManifestRule.ServerSettingKeyInvalid,
+                    $"serverSettings '{setting.Key}': use a well formed key that no other server setting uses, and no connectionRole");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Checks the <c>domainFields</c>: only a registrar plugin declares any; each set names well formed zones and a valid
     /// operation list; no zone is named by two sets that apply to the same registrant and operation; and each field has a
     /// well formed key that its set does not use twice, options that fit its type, a valid bounded pattern and sane length bounds.
@@ -920,6 +957,17 @@ public static partial class PluginManifestChecker
             yield return ($"settings '{setting.Key}' label", setting.Label, false);
             yield return ($"settings '{setting.Key}' description", setting.Description, true);
             yield return ($"settings '{setting.Key}' placeholder", setting.Placeholder, true);
+        }
+
+        foreach (var setting in manifest.ServerSettings)
+        {
+            yield return ($"serverSettings '{setting.Key}' label", setting.Label, false);
+            yield return ($"serverSettings '{setting.Key}' description", setting.Description, true);
+            yield return ($"serverSettings '{setting.Key}' placeholder", setting.Placeholder, true);
+            foreach (var option in setting.Options)
+            {
+                yield return ($"serverSettings '{setting.Key}' option '{option.Value}' label", option.Label, false);
+            }
         }
 
         foreach (var set in manifest.DomainFields)

@@ -135,4 +135,13 @@ public enum PluginManifestRule
 
     /// <summary>A domain field has a negative length bound or a minimum length above its maximum.</summary>
     DomainFieldLengthInvalid = 39,
+
+    /// <summary>A plugin that declares neither the <c>provisioningPanel</c> nor the <c>virtualServer</c> capability declares <c>serverSettings</c>.</summary>
+    ServerSettingsNotAllowed = 40,
+
+    /// <summary>
+    /// A server setting key is not well formed (see <see cref="Hostpanel.Sdk.Plugins.Manifest.PluginDomainFieldRules.IsValidKey(string?)"/>),
+    /// two server settings share a key, or a server setting names a <c>connectionRole</c>.
+    /// </summary>
+    ServerSettingKeyInvalid = 41,
 }
