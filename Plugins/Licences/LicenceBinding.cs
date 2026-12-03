@@ -48,6 +48,14 @@ public sealed record LicenceBinding(LicenceBindingKind Kind, string Value)
                 return false;
             }
 
+            // IPAddress.TryParse also reads the short and octal IPv4 forms ("1.2.3" is 1.2.0.3), which a vendor would bind
+            // to another address than the one written. Only the dotted quad it prints back is a licence address.
+            if (address.AddressFamily == AddressFamily.InterNetwork
+                && !string.Equals(address.ToString(), trimmed, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
             var canonical = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
             binding = new LicenceBinding(LicenceBindingKind.IpAddress, canonical.ToString());
             return true;

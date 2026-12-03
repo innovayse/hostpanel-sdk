@@ -84,6 +84,11 @@ internal static class RecordSamples
             return DateTimeOffset.UnixEpoch;
         }
 
+        if (type == typeof(Uri))
+        {
+            return new Uri($"https://example.com/{Marker}-{name}");
+        }
+
         if (type.IsValueType)
         {
             return Activator.CreateInstance(type);
