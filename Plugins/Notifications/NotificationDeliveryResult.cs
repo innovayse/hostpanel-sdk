@@ -1,3 +1,5 @@
+using Hostpanel.Sdk.Plugins.Enums;
+
 namespace Hostpanel.Sdk.Plugins.Notifications;
 
 /// <summary>

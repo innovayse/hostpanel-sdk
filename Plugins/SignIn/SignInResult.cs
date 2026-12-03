@@ -1,3 +1,5 @@
+using Hostpanel.Sdk.Plugins.Enums;
+
 namespace Hostpanel.Sdk.Plugins.SignIn;
 
 /// <summary>The answer of <see cref="ISignInPlugin.CompleteAsync"/>: an identity or a reason. Since 3.19.0.</summary>
