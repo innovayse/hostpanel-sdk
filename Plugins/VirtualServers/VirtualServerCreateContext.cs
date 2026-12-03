@@ -14,8 +14,8 @@ namespace Hostpanel.Sdk.Plugins.VirtualServers;
 /// <param name="Plan">The plan to size the server by; <see cref="PanelPackage.Name"/> is a name <see cref="IVirtualServerPlugin.ListPlansAsync"/> returned.</param>
 /// <param name="ImageId">The id of the image to install, as <see cref="IVirtualServerPlugin.ListImagesAsync"/> returned it in <see cref="VirtualServerImage.Id"/>.</param>
 /// <param name="Name">The name of the virtual server on the platform, also used as its host name. Stable across retries of one create, and unique on the platform.</param>
-/// <param name="RootPassword">The initial password of the root or administrator user. Secret. A platform that cannot set it generates one and answers it in <see cref="VirtualServerInstance.GeneratedPassword"/>.</param>
-/// <param name="SshPublicKey">A public key to authorize for the root user, or <see langword="null"/> for none.</param>
+/// <param name="RootPassword">The initial password of the root or administrator user. Secret. A platform that cannot set it generates one and answers it in <see cref="VirtualServerInstance.GeneratedPassword"/>; a platform that gives root no password ignores it and answers <see cref="VirtualServerInstance.SshKeyOnly"/>.</param>
+/// <param name="SshPublicKey">A public key to authorize for the root user, or <see langword="null"/> for none. Never <see langword="null"/> for a plugin that declares <see cref="Manifest.PluginCapabilities.VirtualServerSshKeyRequired"/>.</param>
 public sealed partial record VirtualServerCreateContext(
     PanelServerConnection Server,
     PanelService Service,
@@ -33,4 +33,11 @@ public sealed partial record VirtualServerCreateContext(
     /// Optional and null by default, so existing plugins and hosts are unchanged.
     /// </summary>
     public IReadOnlyDictionary<string, string>? ProductOptions { get; init; }
+
+    /// <summary>
+    /// Gets the id of the location to create the server in, as <see cref="IVirtualServerLocationPlugin.ListLocationsAsync"/>
+    /// returned it in <see cref="VirtualServerLocation.Id"/>, or <see langword="null"/> when the host did not choose one; the
+    /// plugin then uses its own default. Optional and null by default, so existing plugins and hosts are unchanged.
+    /// </summary>
+    public string? LocationId { get; init; }
 }

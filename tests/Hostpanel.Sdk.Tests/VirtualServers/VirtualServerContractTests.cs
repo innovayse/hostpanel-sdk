@@ -321,6 +321,58 @@ public sealed class VirtualServerContractTests
         plugin.CallsOf(nameof(IVirtualServerPlugin.ListPlansAsync)).Should().Be(1);
     }
 
+    /// <summary>A well formed location catalogue passes, and the helper lists the locations and the plans once.</summary>
+    [Fact]
+    public async Task AssertLocations_WellFormed_Passes()
+    {
+        var plugin = new ScriptedVirtualServerPlugin();
+
+        await VirtualServerContract.AssertLocationsAreWellFormedAsync(plugin, VirtualServerFixtures.Catalog);
+
+        plugin.CallsOf(nameof(IVirtualServerLocationPlugin.ListLocationsAsync)).Should().Be(1);
+        plugin.CallsOf(nameof(IVirtualServerPlugin.ListPlansAsync)).Should().Be(1);
+    }
+
+    /// <summary>A location without an id, a repeated id, a malformed country code or a plan that is not listed is rejected.</summary>
+    [Fact]
+    public async Task AssertLocations_Malformed_Throws()
+    {
+        static ScriptedVirtualServerPlugin With(params VirtualServerLocation[] locations) => new()
+        {
+            ListLocations = _ => ValueResult<IReadOnlyList<VirtualServerLocation>, PanelRefusalReason>.Done(locations),
+        };
+
+        var runs = new (string Text, ScriptedVirtualServerPlugin Plugin)[]
+        {
+            ("without an Id or a Name", With(new VirtualServerLocation(" ", "A", null, null, null))),
+            ("a location id twice", With(new VirtualServerLocation("a", "A", null, null, null), new VirtualServerLocation("a", "B", null, null, null))),
+            ("CountryCode", With(new VirtualServerLocation("a", "A", "de", null, null))),
+            ("does not list", With(new VirtualServerLocation("a", "A", "DE", null, ["unknown"]))),
+        };
+
+        foreach (var (text, plugin) in runs)
+        {
+            await AssertViolationAsync(
+                () => VirtualServerContract.AssertLocationsAreWellFormedAsync(plugin, VirtualServerFixtures.Catalog),
+                nameof(IVirtualServerLocationPlugin.ListLocationsAsync),
+                text);
+        }
+    }
+
+    /// <summary>A location catalogue the platform does not have is accepted and the plans are not read.</summary>
+    [Fact]
+    public async Task AssertLocations_NotSupported_IsAccepted()
+    {
+        var plugin = new ScriptedVirtualServerPlugin
+        {
+            ListLocations = _ => ValueResult<IReadOnlyList<VirtualServerLocation>, PanelRefusalReason>.NotSupported(),
+        };
+
+        await VirtualServerContract.AssertLocationsAreWellFormedAsync(plugin, VirtualServerFixtures.Catalog);
+
+        plugin.CallsOf(nameof(IVirtualServerPlugin.ListPlansAsync)).Should().Be(0);
+    }
+
     /// <summary>A catalogue the platform refuses is reported, because a refusal is not one of the allowed answers of a list.</summary>
     [Fact]
     public async Task AssertCatalog_Refused_Throws()

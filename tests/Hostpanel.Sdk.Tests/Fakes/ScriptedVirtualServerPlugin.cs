@@ -12,7 +12,7 @@ namespace Hostpanel.Sdk.Tests.Fakes;
 /// Setting <see cref="HoldsServer"/> to <see langword="false"/> makes it a platform that holds nothing. A script receives
 /// the call number of its operation, which starts at 1, and may throw.
 /// </summary>
-internal sealed class ScriptedVirtualServerPlugin : IVirtualServerListPlugin, IVirtualServerSnapshotPlugin, IVirtualServerBackupPlugin, IVirtualServerFirewallPlugin
+internal sealed class ScriptedVirtualServerPlugin : IVirtualServerListPlugin, IVirtualServerLocationPlugin, IVirtualServerSnapshotPlugin, IVirtualServerBackupPlugin, IVirtualServerFirewallPlugin, IVirtualServerPowerOffPlugin, IVirtualServerScheduledTerminatePlugin
 {
     /// <summary>The server every default answer carries.</summary>
     private static readonly VirtualServerInstance DefaultInstance = new("srv-1", "192.0.2.30", null, null);
@@ -56,6 +56,12 @@ internal sealed class ScriptedVirtualServerPlugin : IVirtualServerListPlugin, IV
     /// <summary>Gets or sets what <c>TerminateServerAsync</c> answers on each call; <see langword="null"/> keeps the default.</summary>
     public Func<int, PanelActionResult>? Terminate { get; set; }
 
+    /// <summary>Gets or sets what <c>PowerOffServerAsync</c> answers on each call; <see langword="null"/> keeps the default.</summary>
+    public Func<int, PanelActionResult>? PowerOff { get; set; }
+
+    /// <summary>Gets or sets what <c>TerminateOrScheduleServerAsync</c> answers on each call; <see langword="null"/> schedules the removal at <see cref="DateTimeOffset.UnixEpoch"/> on the first call and answers it again after.</summary>
+    public Func<int, ValueResult<VirtualServerTermination, PanelRefusalReason>>? ScheduledTerminate { get; set; }
+
     /// <summary>Gets or sets what <c>ChangePlanAsync</c> answers on each call; <see langword="null"/> keeps the default.</summary>
     public Func<int, PanelActionResult>? ChangePlan { get; set; }
 
@@ -88,6 +94,9 @@ internal sealed class ScriptedVirtualServerPlugin : IVirtualServerListPlugin, IV
 
     /// <summary>Gets or sets what <c>ListPlansAsync</c> answers on each call; <see langword="null"/> keeps the default.</summary>
     public Func<int, ValueResult<IReadOnlyList<VirtualServerPlan>, PanelRefusalReason>>? ListPlans { get; set; }
+
+    /// <summary>Gets or sets what <c>ListLocationsAsync</c> answers on each call; <see langword="null"/> keeps the default.</summary>
+    public Func<int, ValueResult<IReadOnlyList<VirtualServerLocation>, PanelRefusalReason>>? ListLocations { get; set; }
 
     /// <summary>Gets or sets what <c>CreateConsoleSessionAsync</c> answers on each call; <see langword="null"/> keeps the default.</summary>
     public Func<int, ValueResult<VirtualServerConsole, PanelRefusalReason>>? ConsoleSession { get; set; }
@@ -156,6 +165,27 @@ internal sealed class ScriptedVirtualServerPlugin : IVirtualServerListPlugin, IV
     }
 
     /// <inheritdoc />
+    public Task<PanelActionResult> PowerOffServerAsync(PanelAccountContext context, CancellationToken ct)
+    {
+        return Task.FromResult(Change(PowerOff, nameof(PowerOffServerAsync)));
+    }
+
+    /// <inheritdoc />
+    public Task<ValueResult<VirtualServerTermination, PanelRefusalReason>> TerminateOrScheduleServerAsync(PanelTerminateContext context, CancellationToken ct)
+    {
+        var call = _calls.Count(nameof(TerminateOrScheduleServerAsync));
+        if (ScheduledTerminate is not null)
+        {
+            return Task.FromResult(ScheduledTerminate(call));
+        }
+
+        var termination = new VirtualServerTermination(DateTimeOffset.UnixEpoch);
+        return Task.FromResult(call == 1
+            ? ValueResult<VirtualServerTermination, PanelRefusalReason>.Done(termination)
+            : ValueResult<VirtualServerTermination, PanelRefusalReason>.AlreadyDone(termination));
+    }
+
+    /// <inheritdoc />
     public Task<PanelActionResult> TerminateServerAsync(PanelTerminateContext context, CancellationToken ct)
     {
         var call = _calls.Count(nameof(TerminateServerAsync));
@@ -217,6 +247,15 @@ internal sealed class ScriptedVirtualServerPlugin : IVirtualServerListPlugin, IV
         return Task.FromResult(ListPlans is null
             ? ValueResult<IReadOnlyList<VirtualServerPlan>, PanelRefusalReason>.Done([new VirtualServerPlan("small", 1, 1, 10), new VirtualServerPlan("large", 4, 8, 80)])
             : ListPlans(call));
+    }
+
+    /// <inheritdoc />
+    public Task<ValueResult<IReadOnlyList<VirtualServerLocation>, PanelRefusalReason>> ListLocationsAsync(VirtualServerCatalogContext context, CancellationToken ct)
+    {
+        var call = _calls.Count(nameof(ListLocationsAsync));
+        return Task.FromResult(ListLocations is null
+            ? ValueResult<IReadOnlyList<VirtualServerLocation>, PanelRefusalReason>.Done([new VirtualServerLocation("eu-1", "Frankfurt, DE", "DE", "Frankfurt", ["small", "large"]), new VirtualServerLocation("us-1", "Newark, US", "US", "Newark", null)])
+            : ListLocations(call));
     }
 
     /// <inheritdoc />

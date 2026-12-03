@@ -38,11 +38,54 @@ public static class PluginCapabilities
     public const string ProvisioningPanelAccount = "provisioningPanelAccount";
 
     /// <summary>
+    /// The provisioning plugin also implements <see cref="Hostpanel.Sdk.Plugins.Provisioning.IProvisioningPanelAccountRulesPlugin"/>,
+    /// which tells the host whether the panel would take a user name and a domain, so the host refuses one when it is saved
+    /// instead of when the account is provisioned. It needs <see cref="ProvisioningPanel"/> as well.
+    /// </summary>
+    public const string ProvisioningPanelAccountRules = "provisioningPanelAccountRules";
+
+    /// <summary>
+    /// The provisioning plugin also implements <see cref="Hostpanel.Sdk.Plugins.Provisioning.IProvisioningPanelResellerPlugin"/>,
+    /// which creates and lists reseller accounts. It needs <see cref="ProvisioningPanel"/> as well.
+    /// </summary>
+    public const string ProvisioningPanelReseller = "provisioningPanelReseller";
+
+    /// <summary>
+    /// The provisioning plugin also implements <see cref="Hostpanel.Sdk.Plugins.Provisioning.IProvisioningPanelReinstallPlugin"/>,
+    /// which reinstalls an account from its package. It needs <see cref="ProvisioningPanel"/> as well.
+    /// </summary>
+    public const string ProvisioningPanelReinstall = "provisioningPanelReinstall";
+
+    /// <summary>
     /// The provisioning plugin also implements <see cref="Hostpanel.Sdk.Plugins.VirtualServers.IVirtualServerPlugin"/>, the
     /// operations of a virtual server or cloud platform. The plugin type stays <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.Provisioning"/>:
     /// a virtual server is a service provisioned on a server the host knows, like a hosting account.
     /// </summary>
     public const string VirtualServer = "virtualServer";
+
+    /// <summary>
+    /// The provisioning plugin also implements <see cref="Hostpanel.Sdk.Plugins.Certificates.IProvisioningCertificatePlugin"/>,
+    /// the operations of a certificate authority. The plugin type stays <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.Provisioning"/>:
+    /// a certificate is a service provisioned on an authority account the host knows as a server.
+    /// </summary>
+    public const string Certificate = "certificate";
+
+    /// <summary>
+    /// The certificate plugin's authority can revoke an issued certificate, so
+    /// <see cref="Hostpanel.Sdk.Plugins.Certificates.IProvisioningCertificatePlugin.RevokeAsync"/> is supported. A host shows the
+    /// revoke action and may revoke on termination only for a plugin that declares it; for any other certificate plugin it
+    /// hides the action, termination only cancels, and the plugin answers <c>NotSupported</c> from <c>RevokeAsync</c>. It needs
+    /// <see cref="Certificate"/> as well. Since 3.19.0.
+    /// </summary>
+    public const string CertificateRevoke = "certificateRevoke";
+
+    /// <summary>
+    /// The provisioning plugin also implements <see cref="Hostpanel.Sdk.Plugins.Licences.ILicenceProviderPlugin"/>, the
+    /// operations of a software licence vendor: issue, read, rebind, suspend, unsuspend and cancel a licence bound to an IP
+    /// address or a host name. The plugin type stays <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.Provisioning"/>: a
+    /// licence is a service provisioned against a reseller account the host keeps as a server, like a hosting account.
+    /// </summary>
+    public const string Licence = "licence";
 
     /// <summary>The registrar plugin also implements <see cref="Hostpanel.Sdk.Plugins.Registrar.IRegistrarOperationsPlugin"/>, the domain operations of a registrar.</summary>
     public const string RegistrarOperations = "registrarOperations";
@@ -78,6 +121,12 @@ public static class PluginCapabilities
     public const string VirtualServerList = "virtualServerList";
 
     /// <summary>
+    /// The virtual server plugin also implements <see cref="Hostpanel.Sdk.Plugins.VirtualServers.IVirtualServerLocationPlugin"/>,
+    /// the catalogue of the locations a server can be created in. It needs <see cref="VirtualServer"/> as well.
+    /// </summary>
+    public const string VirtualServerLocations = "virtualServerLocations";
+
+    /// <summary>
     /// The virtual server plugin also implements <see cref="Hostpanel.Sdk.Plugins.VirtualServers.IVirtualServerSnapshotPlugin"/>,
     /// the snapshots of a server. It needs <see cref="VirtualServer"/> as well.
     /// </summary>
@@ -104,6 +153,29 @@ public static class PluginCapabilities
     public const string VirtualServerConsole = "virtualServerConsole";
 
     /// <summary>
+    /// The virtual server plugin needs an SSH public key on every create: the platform gives root no password, so
+    /// <see cref="Hostpanel.Sdk.Plugins.VirtualServers.VirtualServerCreateContext.SshPublicKey"/> is the only way in. The host
+    /// asks the client or the admin for a key before it orders or creates such a server, never sends a create without one, and
+    /// expects <see cref="Hostpanel.Sdk.Plugins.VirtualServers.VirtualServerInstance.SshKeyOnly"/> in the answer. A plugin
+    /// that declares it refuses a create without a key with <see cref="Hostpanel.Sdk.Plugins.Enums.PanelRefusalReason.Other"/>.
+    /// It needs <see cref="VirtualServer"/> as well.
+    /// </summary>
+    public const string VirtualServerSshKeyRequired = "virtualServerSshKeyRequired";
+
+    /// <summary>
+    /// The virtual server plugin also implements <see cref="Hostpanel.Sdk.Plugins.VirtualServers.IVirtualServerPowerOffPlugin"/>,
+    /// a hard power off next to the graceful stop. It needs <see cref="VirtualServer"/> as well.
+    /// </summary>
+    public const string VirtualServerPowerOff = "virtualServerPowerOff";
+
+    /// <summary>
+    /// The virtual server plugin also implements
+    /// <see cref="Hostpanel.Sdk.Plugins.VirtualServers.IVirtualServerScheduledTerminatePlugin"/>: its platform may remove a
+    /// terminated server only at a later date, which the plugin answers. It needs <see cref="VirtualServer"/> as well.
+    /// </summary>
+    public const string VirtualServerScheduledTerminate = "virtualServerScheduledTerminate";
+
+    /// <summary>
     /// Any plugin type may declare it. It means the plugin class also implements
     /// <see cref="Hostpanel.Sdk.Plugins.Endpoints.IPluginEndpoints"/>, so the host serves the plugin's declared
     /// <c>api</c> routes and its <c>ui</c> pages, menus and slots. An <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.App"/>
@@ -120,4 +192,35 @@ public static class PluginCapabilities
     /// for a plugin of another type that also offers tax, for example a payment gateway whose provider calculates tax.
     /// </summary>
     public const string Tax = "tax";
+
+    /// <summary>
+    /// Any plugin type may declare it. It means the plugin class also implements
+    /// <see cref="Hostpanel.Sdk.Plugins.Fraud.IFraudScoringPlugin"/>, so the host can ask it to rate a registration or an
+    /// order before it is created. There is no plugin type of its own: a scoring service is usually an
+    /// <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.App"/> plugin that also has admin pages of its own.
+    /// </summary>
+    public const string FraudScoring = "fraudScoring";
+
+    /// <summary>
+    /// Any plugin type may declare it. It means the plugin class also implements
+    /// <see cref="Hostpanel.Sdk.Plugins.Notifications.INotificationChannelPlugin"/>, so the host can send it the business
+    /// events staff chose for it, from its outbox, with retries. There is no plugin type of its own: a channel is usually an
+    /// <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.App"/> plugin that also has a test route of its own.
+    /// </summary>
+    public const string NotificationChannel = "notificationChannel";
+
+    /// <summary>
+    /// Any plugin type may declare it. It means the plugin class also implements
+    /// <see cref="Hostpanel.Sdk.Plugins.Accounting.IAccountingSyncPlugin"/>, so the host delivers billing document events
+    /// to it through its outbox, and its admin-area calls may read billing documents through
+    /// <see cref="Hostpanel.Sdk.Plugins.Host.IPluginHostBillingDocumentsApi"/>. Since 3.19.0.
+    /// </summary>
+    public const string AccountingSync = "accountingSync";
+
+    /// <summary>
+    /// Any plugin type may declare it. It means the plugin class also implements
+    /// <see cref="Hostpanel.Sdk.Plugins.SignIn.ISignInPlugin"/>, so the host offers sign-in with the plugin's provider on
+    /// its login and profile pages and runs the flow around it. Since 3.19.0.
+    /// </summary>
+    public const string SignIn = "signIn";
 }

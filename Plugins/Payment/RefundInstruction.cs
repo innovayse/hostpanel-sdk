@@ -30,4 +30,13 @@ public sealed record RefundInstruction(string GatewayOrderId, long AmountMinor, 
     /// <see langword="null"/>.
     /// </summary>
     public string? TransactionId { get; init; }
+
+    /// <summary>
+    /// Gets the ISO 4217 numeric code of the currency the refunded payment was charged in, in the same form as
+    /// <see cref="IPaymentPlugin.CurrencyCode"/> and <see cref="PaymentInstruction.Currency"/>, for example <c>840</c> for
+    /// USD. <see cref="AmountMinor"/> and <see cref="AlreadyRefundedMinor"/> are in the minor units of this currency.
+    /// <see langword="null"/> (the default) when the host is older than 3.19.0 and did not send it; the amounts are then in
+    /// <see cref="IPaymentPlugin.CurrencyCode"/> as before. Since 3.19.0.
+    /// </summary>
+    public string? Currency { get; init; }
 }

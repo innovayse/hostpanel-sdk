@@ -165,9 +165,14 @@ plugin sees no HTTP request, no token and no web framework type.
   page, can ask the host to read that order through `IPluginHostPaymentApi`, which extends `IPluginHostApi` the same way.
   Check `call.Host is IPluginHostPaymentApi payment` and call `payment.RequestOrderReadAsync(gatewayOrderId, ct)`. The
   host then calls your `GetStatusAsync` for that order and records what it answers. The host may ignore the request
-  (an unknown or settled order, a request that comes too often, or a host older than 3.11.0 that lacks the interface)
+  (an unknown order, a request that comes too often, or a host older than 3.11.0 that lacks the interface)
   and never reports whether it read anything, so the plugin must work without it. A callback never marks a payment
   paid itself.
+- Reporting a reversal (since 3.19.0): when the gateway says a confirmed payment was taken back (it failed later, or
+  the payer charged it back), let `GetStatusAsync` answer `GatewayPaymentState.Reversed` for that order and have the
+  callback call `RequestOrderReadAsync` for it. The host reads the order, and only when your status read answers
+  `Reversed` does it reverse the recorded payment and reopen the invoice, once. A refund the host asked for is not a
+  reversal. An older host treats `Reversed` as not paid and changes nothing.
 - Product names (since 3.18.0): a plugin that shows products, for example the product of a service from
   `ListServicesAsync`, can check `call.Host is IPluginHostCatalogApi catalog` and call
   `catalog.GetProductsAsync(productIds, ct)` for at most 50 ids. It answers a `PluginProduct` (id and name) for each
@@ -437,6 +442,22 @@ the list must agree with the code. One plugin serves every server of its panel t
   asked for), `NotFound` for an account the panel does not hold, `NotSupported` or `Refused` with a `PanelRefusalReason`.
   `ProvisioningContract.AssertAccountIsWellFormedAsync` checks the promise in the plugin's own tests. A plugin that uses it
   sets `minHostVersion` to the first host release that calls it.
+- **Account name rules.** A panel that can say ahead of time whether it would take a user name and a primary domain also
+  implements `IProvisioningPanelAccountRulesPlugin` and lists `provisioningPanelAccountRules`.
+  `CheckAccountNamesAsync(PanelAccountNamesContext, CancellationToken)` gets the names and a `PanelAccountNameUse`
+  (`NewAccount`, or the looser `ExistingAccount`), no server, and must not contact the panel; it answers a
+  `PanelAccountNamesCheck` and applies the same rules as the create. The host asks it where an operator saves a name.
+- **Resellers.** A panel with reseller accounts implements `IProvisioningPanelResellerPlugin` and lists
+  `provisioningPanelReseller`: `CreateResellerAsync` (idempotent on the user name like the create) and `ListResellersAsync`.
+  Every other operation works on a reseller by its reference.
+- **Per-server settings.** A plugin declares the fields an operator fills in per server, such as a port or an API user, in
+  `serverSettings` of `plugin.json` (manifest version 2, the same shape as `settings`; only for a plugin that declares
+  `provisioningPanel` or `virtualServer`). The host stores the values on the server record, `Secret` ones encrypted, and
+  passes them in `PanelServerConnection.Settings` (`PanelServerSettings`: `Get`, `GetInt32`, `GetBoolean`; prints masked).
+  `PanelServerConnection.PublicHostname` is the server's own name when the API is dialled at a separate address in
+  `Hostname`; use it for addresses a client sees.
+- **Missing credentials.** A connection test that finds no saved credential answers
+  `PanelConnectionOutcome.CredentialsMissing`; `NotConfigured` is for anything else the server lacks.
 - **The old panel area is obsolete.** `IHostingPanelApiClient`, `IHostingPanelV7ApiClient` and the types beside them
   (`Hostpanel.Sdk.Plugins.HostingPanel`) are marked `[Obsolete]`; move to `IProvisioningPanelPlugin`. The area is removed in 4.0.0.
 - **Listing** is for reconciliation: following `NextCursor` to the end returns every account once, and a panel that
@@ -484,6 +505,9 @@ The optional interfaces and capabilities of a panel plugin:
 | `IProvisioningPanelLoginPlugin` | `provisioningPanelLogin` | Login details and the panel password |
 | `IProvisioningPanelPackagesPlugin` | `provisioningPanelPackages` (needs `provisioningPanel`) | `ListPackagesAsync`: the packages of a server with their limits (`PanelPackageDetails`), read only |
 | `IProvisioningPanelAccountPlugin` | `provisioningPanelAccount` (needs `provisioningPanel`) | `GetAccountAsync`: one account by its reference (`PanelAccount`), read only |
+| `IProvisioningPanelAccountRulesPlugin` | `provisioningPanelAccountRules` (needs `provisioningPanel`) | `CheckAccountNamesAsync`: whether the panel takes a user name and a domain, without contacting it |
+| `IProvisioningPanelResellerPlugin` | `provisioningPanelReseller` (needs `provisioningPanel`) | `CreateResellerAsync` and `ListResellersAsync` |
+| `IProvisioningPanelReinstallPlugin` | `provisioningPanelReinstall` (needs `provisioningPanel`) | `ReinstallAccountAsync`: reinstalls an account from its package, keeping the account |
 
 In the plugin's own tests, run the `ProvisioningContract` checks against a stub of your panel:
 `AssertCreateIsIdempotentAsync`, `AssertSuspendIsIdempotentAsync`, `AssertUnsuspendIsIdempotentAsync`,
@@ -907,6 +931,40 @@ agree with the code.
 - The host stores no methods: it lists them live through `ListMethodsAsync` and keeps only its consent link to a
   `MethodRef`.
 
+### Fraud scoring plugins
+
+A plugin of any type that implements `IFraudScoringPlugin` and lists `fraudScoring` (`PluginCapabilities.FraudScoring`)
+in `capabilities` rates a registration or an order before the host creates it. `ScoreAsync` takes a
+`FraudScoringContext` (the event, the IP address, the e-mail address and its domain apart, the billing country, an
+optional billing address and, for an order, an optional reference, amount and currency) and answers a `FraudScore`
+(`Score` 0 to 100, `FraudScoreReason` values, the IP country) built with `FraudScore.Create`, or `null` when the service
+gives no answer. The host adds the answer to its own signals and never waits on it to let a request through: a `null`,
+an exception or a call past the host's time limit leaves the host's own score to decide.
+
+Send the service only what it needs: if the domain of the e-mail address is enough, the address itself stays in the
+host, and a service that takes a hash gets the hash. A service failure is a `null`, not an exception, and the IP
+address, the e-mail address and the text of the service never reach a log line or the result.
+
+### Notification channel plugins
+
+A plugin of any type that implements `INotificationChannelPlugin` and lists `notificationChannel`
+(`PluginCapabilities.NotificationChannel`) in `capabilities` sends short messages about business events to a channel:
+text messages, a team chat, a messenger. Staff choose in the admin panel which `NotificationEventKinds` each channel
+gets; the host writes each message to its outbox with the event and delivers it from a background queue, so a slow or
+broken channel never holds up an order, a payment or a ticket.
+
+`DeliverAsync` takes a `NotificationMessage`: the stable `EventId`, the `Kind`, the `Audience` (`Staff` or `Client`), a
+ready to send plain `Text` in `Locale`, the record `Reference` and, when the host knows them, https links into the admin
+panel (`AdminUrl`, staff only) and the client area (`ClientUrl`). A staff message goes where the channel's own settings
+say. A client message carries a `Recipient` (an E.164 phone number or an e-mail address) only when the client agreed to
+be reached there; a channel that cannot reach clients answers `Skipped`.
+
+Delivery is at least once and always with the same `EventId`, so pass it as the service's idempotency key or keep a
+marker per id and answer `Delivered` for one already sent. Answer `RetryLater` (with the wait a rate limit asked for)
+when nothing was sent, `Failed` when the service refused the message for good or may already have accepted it, and never
+wait out a long rate limit inside the call. Credentials, the recipient, the text and the service's own answer never
+reach a log line, an exception or the result; `Reason` is a short code such as `rate_limited`.
+
 ### Tax plugins
 
 A tax plugin implements `ITaxPlugin` and tells the host what tax is due on the lines of an invoice, so the rate comes
@@ -951,7 +1009,7 @@ default; pass the smallest unit of the currency for one with another number of d
 `description`, `type`, `category`, `entryPoint` (the full type name the host creates) and
 `sdkVersion`, plus optional `fields` (the settings an administrator fills in), `color`,
 `showInIntegrations`, `integrationsCategory` and `capabilities` (the optional capabilities the plugin
-implements: `storedCredentials` for a payment plugin; `provisioningPanel`, `provisioningPanelLogin`, `provisioningPanelPackages`, `provisioningPanelAccount`, `virtualServer`, `virtualServerList`, `virtualServerSnapshots`, `virtualServerBackups`, `virtualServerFirewall` and `virtualServerConsole` for a provisioning plugin; `registrarOperations`, `registrarEmailForwarding`, `registrarDnsManagement`, `registrarWhois`, `registrarChildNameservers`, `registrarDnssec`, `registrarRestore`, `registrarDomainList`, `registrarSuggestions` and `registrarBalance` for a registrar plugin; `endpoints` and `tax` for any type), `minHostVersion` and
+implements: `storedCredentials` for a payment plugin; `provisioningPanel`, `provisioningPanelLogin`, `provisioningPanelPackages`, `provisioningPanelAccount`, `provisioningPanelAccountRules`, `provisioningPanelReseller`, `provisioningPanelReinstall`, `virtualServer`, `virtualServerList`, `virtualServerSnapshots`, `virtualServerBackups`, `virtualServerFirewall` and `virtualServerConsole` for a provisioning plugin; `registrarOperations`, `registrarEmailForwarding`, `registrarDnsManagement`, `registrarWhois`, `registrarChildNameservers`, `registrarDnssec`, `registrarRestore`, `registrarDomainList`, `registrarSuggestions` and `registrarBalance` for a registrar plugin; `endpoints` and `tax` for any type), `minHostVersion` and
 `maxHostVersion` (the range of host versions the plugin runs on, each a semantic version such as `2.1.0`; a missing
 bound means no limit, and the lower may not be above the upper) and `changelog` (notes for this version, at most 4000
 characters). The `id` is lower-case letters and digits,
