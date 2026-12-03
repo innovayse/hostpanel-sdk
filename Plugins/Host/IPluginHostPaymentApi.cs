@@ -17,9 +17,16 @@ public interface IPluginHostPaymentApi : IPluginHostApi
     /// <summary>
     /// Asks the host to read one gateway order of this plugin now, by calling the plugin's
     /// <see cref="Payment.IPaymentPlugin.GetStatusAsync"/> for it. The host may ignore the request, for example when the
-    /// order is unknown, belongs to another plugin, is already settled, or the request comes too often; none of that
-    /// is reported, so the call never tells the plugin whether a read happened or what it found. A repeat is safe.
+    /// order is unknown, belongs to another plugin, or the request comes too often; none of that is reported, so the call
+    /// never tells the plugin whether a read happened or what it found. A repeat is safe.
     /// </summary>
+    /// <remarks>
+    /// It is also the way to report a payment taken back after it was confirmed (a late failure or a charge-back): the
+    /// plugin calls it for the settled order, and its <see cref="Payment.IPaymentPlugin.GetStatusAsync"/> then answers
+    /// <see cref="Enums.GatewayPaymentState.Reversed"/>. A host that handles that state (3.19.0) reads a settled order on
+    /// request and, when the status read confirms the reversal, reverses the recorded payment and reopens the invoice once;
+    /// the callback alone never changes anything.
+    /// </remarks>
     /// <param name="gatewayOrderId">The gateway-side order id, as <see cref="Payment.PaymentSession"/> reported it.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes when the host has taken the request, not when the order has been read.</returns>

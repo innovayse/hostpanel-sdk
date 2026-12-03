@@ -43,4 +43,30 @@ public sealed partial record PanelServerConnection(
     [property: SecretMember] string? AccessHash,
     [property: SecretMember] string? ApiToken,
     string? AccountId = null,
-    [property: SecretMember] string? Password = null);
+    [property: SecretMember] string? Password = null)
+{
+    /// <summary>Backing field of <see cref="Settings"/>; empty unless the host passes some.</summary>
+    private readonly PanelServerSettings _settings = PanelServerSettings.Empty;
+
+    /// <summary>
+    /// Gets the server's own host name when the operator saved a separate address for the panel's API, or
+    /// <see langword="null"/> when the API answers on the server's host name. <see cref="Hostname"/> stays the address the
+    /// API is dialled at, as it always was, so a plugin built on an earlier version reaches the panel unchanged; a plugin
+    /// reads this one for an address it shows to a client, such as the account's own login page, which must be the
+    /// server's public name and not an internal API address. Not a secret. Optional and null by default.
+    /// </summary>
+    public string? PublicHostname { get; init; }
+
+    /// <summary>
+    /// Gets the values the operator saved for this server in the fields the plugin declares in
+    /// <see cref="Manifest.PluginManifest.ServerSettings"/>, for example a port or an API user. Never
+    /// <see langword="null"/>: <see cref="PanelServerSettings.Empty"/> when there are none or the host is older than this
+    /// member. Secret values arrive decrypted and print masked. A plugin that relies on it sets <c>minHostVersion</c> to the
+    /// first host release that fills it.
+    /// </summary>
+    public PanelServerSettings Settings
+    {
+        get => _settings;
+        init => _settings = value ?? PanelServerSettings.Empty;
+    }
+}

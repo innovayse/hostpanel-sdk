@@ -34,6 +34,9 @@ public sealed class PluginManifest
     /// <summary>Backing field of <see cref="DomainFields"/>; empty unless the manifest lists some.</summary>
     private readonly IReadOnlyList<PluginDomainFieldSet> _domainFields = [];
 
+    /// <summary>Backing field of <see cref="ServerSettings"/>; empty unless the manifest lists some.</summary>
+    private readonly IReadOnlyList<PluginSetting> _serverSettings = [];
+
     /// <summary>Backing field of <see cref="Locales"/>; empty unless the manifest ships some.</summary>
     private readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> _locales =
         new Dictionary<string, IReadOnlyDictionary<string, string>>();
@@ -194,8 +197,9 @@ public sealed class PluginManifest
     /// <summary>
     /// Gets the server module ids a provisioning plugin serves (the <c>serverModules</c> field, for example
     /// <c>["examplepanel"]</c>): the host sends a server whose module is listed here to this plugin. Required for a plugin
-    /// that implements <see cref="Provisioning.IProvisioningPanelPlugin"/> or <see cref="VirtualServers.IVirtualServerPlugin"/> (and so lists
-    /// <see cref="PluginCapabilities.ProvisioningPanel"/> or <see cref="PluginCapabilities.VirtualServer"/>), and ignored for every other plugin. Each id follows
+    /// that implements <see cref="Provisioning.IProvisioningPanelPlugin"/>, <see cref="VirtualServers.IVirtualServerPlugin"/> or
+    /// <see cref="Licences.ILicenceProviderPlugin"/> (and so lists <see cref="PluginCapabilities.ProvisioningPanel"/>,
+    /// <see cref="PluginCapabilities.VirtualServer"/> or <see cref="PluginCapabilities.Licence"/>), and ignored for every other plugin. Each id follows
     /// <see cref="PluginServerModules"/>, which also validates the list. A missing or <c>null</c> <c>serverModules</c>
     /// reads as an empty list, never <see langword="null"/>.
     /// </summary>
@@ -215,6 +219,23 @@ public sealed class PluginManifest
     /// the manifest sets none, which keeps the field off and <c>AccountId</c> null.
     /// </summary>
     public string? ServerAccountIdLabel { get; init; }
+
+    /// <summary>
+    /// Gets the settings an operator fills in per server for a provisioning plugin (the <c>serverSettings</c> field, manifest
+    /// version 2), for example the port of the panel's API or the API user. The host shows them on the server form of every
+    /// server that uses this plugin, stores the values on the server record with the values of every
+    /// <see cref="Enums.PluginSettingType.Secret"/> setting encrypted, and passes them in
+    /// <see cref="Provisioning.PanelServerConnection.Settings"/>. Only a plugin that declares
+    /// <see cref="PluginCapabilities.ProvisioningPanel"/> or <see cref="PluginCapabilities.VirtualServer"/> declares any, each
+    /// key well formed (<see cref="PluginDomainFieldRules.IsValidKey(string?)"/>) and used once. A
+    /// <see cref="PluginSetting.ConnectionRole"/> has no meaning here. A missing or <c>null</c> <c>serverSettings</c> reads as
+    /// an empty list, never <see langword="null"/>.
+    /// </summary>
+    public IReadOnlyList<PluginSetting> ServerSettings
+    {
+        get => _serverSettings;
+        init => _serverSettings = value ?? [];
+    }
 
     /// <summary>
     /// Gets the SSH key agent profile a provisioning plugin names (the <c>agentProfile</c> field, for example

@@ -10,7 +10,11 @@ public enum PanelConnectionOutcome
     /// <summary>The panel answered and accepted the credentials.</summary>
     Connected = 1,
 
-    /// <summary>The server connection lacks what this panel needs, for example no token. Nothing was sent to the panel.</summary>
+    /// <summary>
+    /// The server connection lacks what this panel needs other than its credentials, for example a required per-server
+    /// setting, or a saved value is not usable. Nothing was sent to the panel. A plugin built before
+    /// <see cref="CredentialsMissing"/> existed answers this for missing credentials as well.
+    /// </summary>
     NotConfigured = 2,
 
     /// <summary>The panel answered and refused the credentials.</summary>
@@ -18,4 +22,10 @@ public enum PanelConnectionOutcome
 
     /// <summary>The panel did not answer: refused the connection, timed out, or answered something that is not the panel's API.</summary>
     Unreachable = 4,
+
+    /// <summary>
+    /// The server has no saved credential of the kind this panel signs in with (no token, key, access hash or password),
+    /// so the test was not run. Nothing was sent to the panel. The host asks the operator to save the credential.
+    /// </summary>
+    CredentialsMissing = 5,
 }

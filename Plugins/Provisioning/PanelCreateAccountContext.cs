@@ -30,4 +30,13 @@ public sealed partial record PanelCreateAccountContext(
     /// creates a user account in its place. Optional and null by default, so existing plugins and hosts are unchanged.
     /// </summary>
     public PanelAccountLevel? Level { get; init; }
+
+    /// <summary>
+    /// Gets the per product choices the host stores next to the package, keyed by the names the plugin documents (for
+    /// example a template, an image or resource limits), or <see langword="null"/> when the product has none. The same
+    /// values <see cref="PanelChangePackageContext.ProductOptions"/> carries, so a plugin maps a product the same way on a
+    /// create and on a package change instead of keeping the mapping in a global setting. Never a secret. A plugin ignores
+    /// a key it does not know. Optional and null by default, so existing plugins and hosts are unchanged.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? ProductOptions { get; init; }
 }

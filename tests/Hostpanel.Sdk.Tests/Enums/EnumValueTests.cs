@@ -8,15 +8,16 @@ namespace Hostpanel.Sdk.Tests.Enums;
 /// </summary>
 public sealed class EnumValueTests
 {
-    /// <summary>The panel refusal reasons keep the values of 3.5.0 and the two appended for virtual servers follow them.</summary>
+    /// <summary>The panel refusal reasons keep the values of 3.5.0; the virtual server, certificate and licence reasons are appended after them.</summary>
     [Fact]
     public void PanelRefusalReason_Values_ArePinned()
     {
         var values = Enum.GetValues<PanelRefusalReason>();
 
-        values.Select(value => (int)value).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9);
+        values.Select(value => (int)value).Should().Equal(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         values.Select(value => value.ToString()).Should().Equal(
-            "PackageUnknown", "UsernameInvalid", "DomainInvalid", "PasswordRejected", "LimitReached", "AccessDenied", "Other", "ImageUnknown", "NameInvalid");
+            "PackageUnknown", "UsernameInvalid", "DomainInvalid", "PasswordRejected", "LimitReached", "AccessDenied", "Other", "ImageUnknown", "NameInvalid",
+            "CsrInvalid", "DcvMethodNotAllowed", "ProductUnknown", "ValidationFailed", "NotIssuedYet", "AddressInvalid", "AddressTaken");
         Enum.IsDefined((PanelRefusalReason)0).Should().BeFalse();
     }
 
@@ -101,8 +102,8 @@ public sealed class EnumValueTests
     [Fact]
     public void GatewayPaymentState_Values_ArePinned()
     {
-        Enum.GetValues<GatewayPaymentState>().Select(value => (int)value).Should().Equal(0, 1, 2);
-        Enum.GetValues<GatewayPaymentState>().Select(value => value.ToString()).Should().Equal("Pending", "Paid", "Declined");
+        Enum.GetValues<GatewayPaymentState>().Select(value => (int)value).Should().Equal(0, 1, 2, 3);
+        Enum.GetValues<GatewayPaymentState>().Select(value => value.ToString()).Should().Equal("Pending", "Paid", "Declined", "Reversed");
     }
 
     /// <summary>The host access failures were released with implicit values from zero; they are explicit now and unchanged.</summary>
@@ -120,7 +121,7 @@ public sealed class EnumValueTests
     {
         Enum.GetValues<PanelOperationOutcome>().Select(value => (int)value).Should().Equal(1, 2, 3, 4, 5, 6);
         Enum.GetValues<PanelAccountLevel>().Select(value => (int)value).Should().Equal(1, 2);
-        Enum.GetValues<PanelConnectionOutcome>().Select(value => (int)value).Should().Equal(1, 2, 3, 4);
+        Enum.GetValues<PanelConnectionOutcome>().Select(value => (int)value).Should().Equal(1, 2, 3, 4, 5);
         Enum.GetValues<PluginType>().Select(value => (int)value).Should().Equal(0, 1, 2, 3, 4, 5, 6, 7);
     }
 

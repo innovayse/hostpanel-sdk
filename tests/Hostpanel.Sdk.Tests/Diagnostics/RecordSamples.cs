@@ -16,6 +16,12 @@ internal static class RecordSamples
     /// <summary>The marker that starts every text value the builder invents.</summary>
     internal const string Marker = "sample-value";
 
+    /// <summary>Valid samples of the records that only a validating factory builds.</summary>
+    private static readonly Dictionary<Type, Func<object>> FactorySamples = new()
+    {
+        [typeof(Hostpanel.Sdk.Plugins.Registrar.RegistrarPhone)] = () => Hostpanel.Sdk.Plugins.Registrar.RegistrarPhone.Create(374, "10123456"),
+    };
+
     /// <summary>Builds a sample of the record.</summary>
     /// <param name="type">The record type.</param>
     /// <returns>An instance whose text members, constructor parameters and init properties alike, are <c>sample-value-</c> followed by the member's name.</returns>
@@ -37,7 +43,16 @@ internal static class RecordSamples
 
         var constructor = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance)
             .OrderByDescending(candidate => candidate.GetParameters().Length)
-            .First();
+            .FirstOrDefault();
+        if (constructor is null)
+        {
+            // A value record built only through a validating factory has no public constructor to sample, and invented
+            // text would not pass its validation, so it is built from a valid sample of its own.
+            return FactorySamples.TryGetValue(type, out var factory)
+                ? factory()
+                : throw new NotSupportedException($"{type.Name} has no public constructor; add a sample to {nameof(FactorySamples)}.");
+        }
+
         var parameters = constructor.GetParameters();
         var arguments = parameters.Select(parameter => ValueFor(parameter.ParameterType, parameter.Name!, depth)).ToArray();
         var sample = constructor.Invoke(arguments);
@@ -82,6 +97,11 @@ internal static class RecordSamples
         if (type == typeof(DateTimeOffset))
         {
             return DateTimeOffset.UnixEpoch;
+        }
+
+        if (type == typeof(Uri))
+        {
+            return new Uri($"https://example.com/{Marker}-{name}");
         }
 
         if (type.IsValueType)

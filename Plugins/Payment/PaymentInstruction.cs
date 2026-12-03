@@ -95,4 +95,14 @@ public sealed partial record PaymentInstruction(
     /// the host does not supply it; a plugin that needs it then keeps its own setting. Since 3.11.0.
     /// </summary>
     public string? CallbackBaseUrl { get; init; }
+
+    /// <summary>
+    /// Gets the ISO 4217 numeric code of the currency the invoice is billed in, in the same form as
+    /// <see cref="IPaymentPlugin.CurrencyCode"/>, for example <c>840</c> for USD. <see cref="PaymentInstruction.AmountMinor"/>
+    /// is in the minor units of this currency. The host sends it only after <see cref="IPaymentPlugin.AcceptsCurrency"/>
+    /// answered <see langword="true"/> for it, so a multi-currency plugin charges in this currency. <see langword="null"/>
+    /// (the default) when the host is older than 3.19.0 and did not send it; a plugin then charges in its
+    /// <see cref="IPaymentPlugin.CurrencyCode"/> as before. Since 3.19.0.
+    /// </summary>
+    public string? Currency { get; init; }
 }

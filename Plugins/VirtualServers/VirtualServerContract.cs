@@ -312,6 +312,60 @@ public static class VirtualServerContract
     }
 
     /// <summary>
+    /// Lists the locations and the plans and asserts that the location catalogue is well formed: the call succeeds with a list
+    /// (or is not supported, and then has no entries to check), every location has an id and a name, no id appears twice, a
+    /// country code is two upper case letters, and every plan a location names is a plan
+    /// <see cref="IVirtualServerPlugin.ListPlansAsync"/> lists. The caller arranges a platform that lists.
+    /// </summary>
+    /// <param name="plugin">The plugin under test.</param>
+    /// <param name="context">The platform to list.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task that completes when the listing passed.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="plugin"/> or <paramref name="context"/> is <see langword="null"/>.</exception>
+    /// <exception cref="PluginContractViolationException">A call threw, answered <see langword="null"/>, answered an outcome that does not fit, succeeded without a list, or returned a malformed or repeated entry or a plan that is not listed.</exception>
+    public static async Task AssertLocationsAreWellFormedAsync(
+        IVirtualServerLocationPlugin plugin,
+        VirtualServerCatalogContext context,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        ArgumentNullException.ThrowIfNull(context);
+
+        const string operation = nameof(IVirtualServerLocationPlugin.ListLocationsAsync);
+        var locations = await ReadCatalogAsync(operation, () => plugin.ListLocationsAsync(context, ct));
+        if (locations.Count == 0)
+        {
+            return;
+        }
+
+        var plans = await ReadCatalogAsync(nameof(IVirtualServerPlugin.ListPlansAsync), () => plugin.ListPlansAsync(context, ct));
+        var planNames = new HashSet<string>(plans.Where(plan => plan is not null).Select(plan => plan.Name), StringComparer.Ordinal);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var location in locations)
+        {
+            if (location is null || string.IsNullOrWhiteSpace(location.Id) || string.IsNullOrWhiteSpace(location.Name))
+            {
+                throw new PluginContractViolationException($"{operation} returned a location without an Id or a Name.");
+            }
+
+            if (!ids.Add(location.Id))
+            {
+                throw new PluginContractViolationException($"{operation} returned a location id twice. Each location must be listed once.");
+            }
+
+            if (location.CountryCode is not null && !IsCountryCode(location.CountryCode))
+            {
+                throw new PluginContractViolationException($"{operation} returned a CountryCode that is not two upper case letters.");
+            }
+
+            if (location.AvailablePlans is not null && location.AvailablePlans.Any(name => name is null || !planNames.Contains(name)))
+            {
+                throw new PluginContractViolationException($"{operation} returned a location with a plan that {nameof(IVirtualServerPlugin.ListPlansAsync)} does not list.");
+            }
+        }
+    }
+
+    /// <summary>
     /// Calls <see cref="IVirtualServerPlugin.StartServerAsync"/> on a server the host has suspended and asserts that the
     /// plugin refuses with <see cref="PanelRefusalReason.AccessDenied"/>: a suspended server is not started. The caller
     /// arranges a suspended server.
@@ -672,6 +726,175 @@ public static class VirtualServerContract
     }
 
     /// <summary>
+    /// Calls <see cref="IVirtualServerPlugin.CreateServerAsync"/> once with an SSH key and asserts the promise of a plugin that
+    /// declares <see cref="Manifest.PluginCapabilities.VirtualServerSshKeyRequired"/>: the answer is
+    /// <see cref="PanelOperationOutcome.Succeeded"/> or <see cref="PanelOperationOutcome.AlreadyApplied"/> with a reference,
+    /// <see cref="VirtualServerInstance.SshKeyOnly"/> set, no <see cref="VirtualServerInstance.GeneratedPassword"/> and no
+    /// <see cref="VirtualServerInstance.PasswordUnknown"/>, so the host never shows a root password that does not exist.
+    /// </summary>
+    /// <param name="plugin">The plugin under test.</param>
+    /// <param name="context">The create to send; its <see cref="VirtualServerCreateContext.SshPublicKey"/> is not empty.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The instance the plugin answered, so the test can assert more about it.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="plugin"/> or <paramref name="context"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="context"/> carries no SSH key.</exception>
+    /// <exception cref="PluginContractViolationException">The call threw, answered <see langword="null"/>, answered no instance, did not set <c>SshKeyOnly</c>, or answered a password or <c>PasswordUnknown</c> next to it.</exception>
+    public static async Task<VirtualServerInstance> AssertSshKeyOnlyIsReportedAsync(
+        IVirtualServerPlugin plugin,
+        VirtualServerCreateContext context,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        ArgumentNullException.ThrowIfNull(context);
+        if (string.IsNullOrWhiteSpace(context.SshPublicKey))
+        {
+            throw new ArgumentException("The create must carry an SSH key.", nameof(context));
+        }
+
+        const string operation = nameof(IVirtualServerPlugin.CreateServerAsync);
+        var result = await Checks.CallAsync(operation, 1, () => plugin.CreateServerAsync(context, ct));
+        Checks.CheckShape(operation, 1, result.Outcome, result.Reason, PanelOperationOutcome.Refused);
+
+        if (result.Outcome is not (PanelOperationOutcome.Succeeded or PanelOperationOutcome.AlreadyApplied) || result.Value is not { } instance)
+        {
+            throw new PluginContractViolationException($"{operation} answered {result.Outcome} for a create with an SSH key; it must answer Succeeded or AlreadyApplied with the server.");
+        }
+
+        if (!instance.SshKeyOnly)
+        {
+            throw new PluginContractViolationException($"{operation} did not set SshKeyOnly; the host would believe the requested root password was applied.");
+        }
+
+        if (instance.GeneratedPassword is not null || instance.PasswordUnknown)
+        {
+            throw new PluginContractViolationException($"{operation} answered a root password or PasswordUnknown together with SshKeyOnly; a server without a root password has neither.");
+        }
+
+        return instance;
+    }
+
+    /// <summary>
+    /// Asserts that a console session a plugin answered is well formed: an absolute <c>http</c>, <c>https</c>, <c>ws</c> or
+    /// <c>wss</c> <see cref="VirtualServerConsole.Url"/>, or an empty one next to an <see cref="VirtualServerConsole.Endpoint"/>
+    /// whose protocol is set, whose host is not empty and whose port is from 1 to 65535. The message never repeats the address
+    /// or the password.
+    /// </summary>
+    /// <param name="console">The console to check.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="console"/> is <see langword="null"/>.</exception>
+    /// <exception cref="PluginContractViolationException">The console has neither form, or a malformed one.</exception>
+    public static void AssertConsoleIsWellFormed(VirtualServerConsole console)
+    {
+        ArgumentNullException.ThrowIfNull(console);
+        const string operation = nameof(IVirtualServerPlugin.CreateConsoleSessionAsync);
+
+        if (string.IsNullOrEmpty(console.Url))
+        {
+            if (console.Endpoint is null)
+            {
+                throw new PluginContractViolationException($"{operation} answered a console with neither an address nor an endpoint.");
+            }
+        }
+        else if (!Uri.TryCreate(console.Url, UriKind.Absolute, out var url)
+            || url.Scheme is not ("http" or "https" or "ws" or "wss"))
+        {
+            throw new PluginContractViolationException($"{operation} answered a console address that is not an absolute http, https, ws or wss address.");
+        }
+
+        if (console.Endpoint is { } endpoint)
+        {
+            if (!Enum.IsDefined(endpoint.Protocol) || endpoint.Protocol == VirtualServerConsoleProtocol.Unknown)
+            {
+                throw new PluginContractViolationException($"{operation} answered a console endpoint without a protocol.");
+            }
+
+            if (string.IsNullOrWhiteSpace(endpoint.Host) || endpoint.Port is < 1 or > 65535)
+            {
+                throw new PluginContractViolationException($"{operation} answered a console endpoint without a host or with a port outside 1 to 65535.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Calls <see cref="IVirtualServerPowerOffPlugin.PowerOffServerAsync"/> repeatedly and asserts that every call answers
+    /// <c>Succeeded</c> or <c>AlreadyApplied</c>. The caller arranges a running server.
+    /// </summary>
+    /// <param name="plugin">The plugin under test.</param>
+    /// <param name="context">The power off to repeat.</param>
+    /// <param name="calls">How many times to call; at least 2.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The result of the first call.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="plugin"/> or <paramref name="context"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="calls"/> is less than 2.</exception>
+    /// <exception cref="PluginContractViolationException">A call threw, answered <see langword="null"/>, or answered anything but <c>Succeeded</c> or <c>AlreadyApplied</c>.</exception>
+    public static Task<PanelActionResult> AssertPowerOffIsIdempotentAsync(
+        IVirtualServerPowerOffPlugin plugin,
+        PanelAccountContext context,
+        int calls = 3,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        ArgumentNullException.ThrowIfNull(context);
+
+        return Checks.AssertIsIdempotentAsync<PanelActionResult, PanelRefusalReason>(nameof(IVirtualServerPowerOffPlugin.PowerOffServerAsync), () => plugin.PowerOffServerAsync(context, ct), calls);
+    }
+
+    /// <summary>
+    /// Calls <see cref="IVirtualServerScheduledTerminatePlugin.TerminateOrScheduleServerAsync"/> repeatedly and asserts the
+    /// promise of a scheduled terminate: every call answers <c>Succeeded</c> or <c>AlreadyApplied</c> with a termination, every
+    /// repeat answers <c>AlreadyApplied</c>, and every answer carries the removal date of the first one. The caller arranges an
+    /// existing server.
+    /// </summary>
+    /// <param name="plugin">The plugin under test.</param>
+    /// <param name="context">The terminate to repeat.</param>
+    /// <param name="calls">How many times to call; at least 2.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The termination of the first call.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="plugin"/> or <paramref name="context"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="calls"/> is less than 2.</exception>
+    /// <exception cref="PluginContractViolationException">A call threw, answered <see langword="null"/>, answered no termination or another outcome, a repeat did not answer <c>AlreadyApplied</c>, or the date changed.</exception>
+    public static async Task<VirtualServerTermination> AssertScheduledTerminateIsIdempotentAsync(
+        IVirtualServerScheduledTerminatePlugin plugin,
+        PanelTerminateContext context,
+        int calls = 3,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(plugin);
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentOutOfRangeException.ThrowIfLessThan(calls, 2);
+
+        const string operation = nameof(IVirtualServerScheduledTerminatePlugin.TerminateOrScheduleServerAsync);
+        VirtualServerTermination? first = null;
+        for (var call = 1; call <= calls; call++)
+        {
+            var result = await Checks.CallAsync(operation, call, () => plugin.TerminateOrScheduleServerAsync(context, ct));
+            Checks.CheckShape(operation, call, result.Outcome, result.Reason, PanelOperationOutcome.Refused);
+
+            if (result.Outcome is not (PanelOperationOutcome.Succeeded or PanelOperationOutcome.AlreadyApplied) || result.Value is not { } termination)
+            {
+                throw new PluginContractViolationException($"{operation} call {call} answered {result.Outcome}; it must answer Succeeded or AlreadyApplied with the termination.");
+            }
+
+            if (first is null)
+            {
+                first = termination;
+                continue;
+            }
+
+            if (result.Outcome != PanelOperationOutcome.AlreadyApplied)
+            {
+                throw new PluginContractViolationException($"{operation} call {call} answered {result.Outcome}; a repeat must answer AlreadyApplied, or the host would believe the server was terminated twice.");
+            }
+
+            if (termination.RemovalScheduledAt != first.RemovalScheduledAt)
+            {
+                throw new PluginContractViolationException($"{operation} call {call} answered another removal date than the first call.");
+            }
+        }
+
+        return first!;
+    }
+
+    /// <summary>
     /// Asserts that the printed form of a result, a context or any other object the plugin produced contains none of the
     /// given secrets. Pass the values the test fed in (the token, the root password) and what the test knows the plugin must
     /// not echo; the check reads <c>ToString</c>, which is what a log line or an exception message would show.
@@ -724,6 +947,11 @@ public static class VirtualServerContract
 
         return result.Value ?? [];
     }
+
+    /// <summary>Tells whether a value is an ISO 3166-1 alpha-2 code in upper case: exactly two ASCII letters A to Z.</summary>
+    /// <param name="value">The value to check.</param>
+    /// <returns><see langword="true"/> for two upper case ASCII letters.</returns>
+    private static bool IsCountryCode(string value) => value.Length == 2 && value.All(c => c is >= 'A' and <= 'Z');
 
     /// <summary>Asserts that the entries of a snapshot or backup listing are well formed: each has an id and a name, no size is negative and no id repeats.</summary>
     /// <param name="operation">The operation's name, for the message.</param>

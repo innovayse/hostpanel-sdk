@@ -20,7 +20,9 @@ public sealed partial record VirtualServerRebuildContext(
     /// <summary>
     /// Gets a public key to authorize for the root user after the rebuild, or <see langword="null"/> for none. A rebuild erases
     /// the keys the earlier install had, so the host sends the key again when the client has one. A platform that cannot
-    /// install a key ignores it. Optional and null by default, so existing plugins and hosts are unchanged.
+    /// install a key ignores it. Optional and null by default, so existing plugins and hosts are unchanged. Never
+    /// <see langword="null"/> for a plugin that declares <see cref="Manifest.PluginCapabilities.VirtualServerSshKeyRequired"/>: the
+    /// host refuses such a rebuild before it calls the plugin.
     /// </summary>
     public string? SshPublicKey { get; init; }
 }

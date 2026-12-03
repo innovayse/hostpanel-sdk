@@ -62,6 +62,16 @@ public sealed class VirtualServerContractShapeTests
         PluginCapabilities.VirtualServerList.Should().Be("virtualServerList");
     }
 
+    /// <summary>The location catalogue is a separate opt in that extends the virtual server interface, and the create carries an optional location.</summary>
+    [Fact]
+    public void LocationCatalogue_IsASeparateOptIn()
+    {
+        typeof(IVirtualServerLocationPlugin).GetInterfaces().Should().Contain(typeof(IVirtualServerPlugin));
+        typeof(IVirtualServerPlugin).GetMethods().Select(method => method.Name).Should().NotContain("ListLocationsAsync");
+        PluginCapabilities.VirtualServerLocations.Should().Be("virtualServerLocations");
+        VirtualServerFixtures.Create.LocationId.Should().BeNull();
+    }
+
     /// <summary>
     /// A provisioning plugin built on an earlier version, with or without panel operations, is not a virtual server plugin;
     /// the new interface is a separate opt in on the same marker, and the marker gains no member.

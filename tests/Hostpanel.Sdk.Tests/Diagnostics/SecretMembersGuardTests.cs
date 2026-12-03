@@ -91,7 +91,9 @@ public sealed class SecretMembersGuardTests
                     printed.Should().Contain($"{property.Name} = {SecretMask.Text}", $"{type.Name}.{property.Name} is secret");
                     if (value is string text)
                     {
-                        printed.Should().NotContain(text, $"{type.Name}.{property.Name} is secret");
+                        // Whole value only: the sample of EmailDomain starts with the sample of Email.
+                        System.Text.RegularExpressions.Regex.IsMatch(printed, System.Text.RegularExpressions.Regex.Escape(text) + @"(?![\w-])")
+                            .Should().BeFalse($"{type.Name}.{property.Name} is secret");
                     }
                 }
                 else if (value is string text)
