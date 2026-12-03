@@ -1,4 +1,4 @@
-namespace Hostpanel.Sdk.Plugins.SignIn;
+namespace Hostpanel.Sdk.Plugins.Enums;
 
 /// <summary>Why a sign-in could not be completed. Since 3.19.0. Values start at 1 and are only ever appended.</summary>
 public enum SignInFailureReason

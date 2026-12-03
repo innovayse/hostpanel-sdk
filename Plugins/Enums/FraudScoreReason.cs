@@ -1,4 +1,4 @@
-namespace Hostpanel.Sdk.Plugins.Fraud;
+namespace Hostpanel.Sdk.Plugins.Enums;
 
 /// <summary>
 /// Why a scoring service rated a request as it did, in the host's terms. The values are explicit and new ones are appended,

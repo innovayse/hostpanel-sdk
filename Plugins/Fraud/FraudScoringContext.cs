@@ -1,4 +1,5 @@
 using Hostpanel.Sdk.Plugins.Diagnostics;
+using Hostpanel.Sdk.Plugins.Enums;
 
 namespace Hostpanel.Sdk.Plugins.Fraud;
 

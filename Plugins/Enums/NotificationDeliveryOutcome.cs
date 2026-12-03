@@ -1,6 +1,6 @@
-namespace Hostpanel.Sdk.Plugins.Notifications;
+namespace Hostpanel.Sdk.Plugins.Enums;
 
-/// <summary>What became of one <see cref="NotificationMessage"/>. Values start at 1; 0 is not an outcome.</summary>
+/// <summary>What became of one <see cref="Notifications.NotificationMessage"/>. Values start at 1; 0 is not an outcome.</summary>
 public enum NotificationDeliveryOutcome
 {
     /// <summary>The channel accepted the message, now or in an earlier delivery of the same event id. The host is done.</summary>
@@ -9,7 +9,7 @@ public enum NotificationDeliveryOutcome
     /// <summary>
     /// The message was not sent and may be sent later: the service was rate limited, busy or unreachable before it
     /// accepted anything. The host delivers the same message (same event id) again after
-    /// <see cref="NotificationDeliveryResult.RetryAfter"/>, or after its own back off when that is <see langword="null"/>,
+    /// <see cref="Notifications.NotificationDeliveryResult.RetryAfter"/>, or after its own back off when that is <see langword="null"/>,
     /// until its attempts are used up.
     /// </summary>
     RetryLater = 2,

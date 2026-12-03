@@ -1,4 +1,4 @@
-namespace Hostpanel.Sdk.Plugins.SignIn;
+namespace Hostpanel.Sdk.Plugins.Enums;
 
 /// <summary>How a provider returns to the host's callback. Since 3.19.0. Values are only ever appended.</summary>
 public enum SignInResponseMode

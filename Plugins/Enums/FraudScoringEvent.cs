@@ -1,4 +1,4 @@
-namespace Hostpanel.Sdk.Plugins.Fraud;
+namespace Hostpanel.Sdk.Plugins.Enums;
 
 /// <summary>What is being scored. The values are explicit and new ones are appended; zero is not a value.</summary>
 public enum FraudScoringEvent
