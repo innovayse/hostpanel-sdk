@@ -144,4 +144,11 @@ public enum PluginManifestRule
     /// two server settings share a key, or a server setting names a <c>connectionRole</c>.
     /// </summary>
     ServerSettingKeyInvalid = 41,
+
+    /// <summary>
+    /// A <c>frameSubdomains</c> entry is not one well formed DNS label (see
+    /// <see cref="Hostpanel.Sdk.Plugins.Manifest.PluginFrameSubdomains.IsWellFormed(string?)"/>), is listed twice, or the list
+    /// is longer than <see cref="Hostpanel.Sdk.Plugins.Manifest.PluginFrameSubdomains.MaxCount"/>.
+    /// </summary>
+    FrameSubdomainsInvalid = 42,
 }

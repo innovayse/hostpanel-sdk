@@ -5,6 +5,17 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.21.0]
+
+Every member below is new or optional, so a plugin built on 3.20.x compiles and loads unchanged. A host built on an earlier version ignores the new manifest member, so a plugin that relies on it sets `minHostVersion` to the first host release that reads it (0.13.0).
+
+### Added
+
+- `PluginManifest.FrameSubdomains` (`frameSubdomains`): host labels under the reader's own service domains that a `preview` block may frame, beside the bare and `www` names the host frames anyway. Example: `"frameSubdomains": ["preview"]` lets a plugin show `https://preview.example.com` to a client whose active service on a product bound to the plugin is on `example.com`. The host joins each label only to those domains, never to a domain the plugin names, so a label cannot reach another client's or another site's address.
+- `PluginFrameSubdomains`: the rule for one label (`IsWellFormed`): 1 to `MaxLength` (63) lowercase ASCII letters, digits and hyphens, neither starting nor ending with a hyphen, so no dot, wildcard, port or scheme fits; a manifest lists at most `MaxCount` (10).
+- `PluginManifestRule.FrameSubdomainsInvalid` (`42`) in `Hostpanel.Sdk.Packaging`: a label that is not well formed, a repeat, or more than ten labels. `PluginManifestChecker.Validate` reports it.
+- `PluginSdkHostReleases` has the row for SDK 3.21.0 (host release 0.13.0).
+
 ## [3.20.2]
 
 ### Fixed
