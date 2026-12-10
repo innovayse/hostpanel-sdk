@@ -50,6 +50,9 @@ public sealed class PluginManifest
     /// <summary>Backing field of <see cref="ExternalOrigins"/>; empty unless the manifest lists some.</summary>
     private readonly IReadOnlyList<string> _externalOrigins = [];
 
+    /// <summary>Backing field of <see cref="FrameSubdomains"/>; empty unless the manifest lists some.</summary>
+    private readonly IReadOnlyList<string> _frameSubdomains = [];
+
     /// <summary>
     /// Gets the version of the manifest format. An absent <c>manifestVersion</c> reads as <c>1</c>, the format
     /// that has only <see cref="Fields"/>; <c>2</c> adds <see cref="Settings"/>, <see cref="Locales"/>,
@@ -161,6 +164,22 @@ public sealed class PluginManifest
     {
         get => _externalOrigins;
         init => _externalOrigins = value ?? [];
+    }
+
+    /// <summary>
+    /// Gets the host labels (the <c>frameSubdomains</c> field, for example <c>["preview"]</c>) under the reader's own service
+    /// domains that the plugin's <c>preview</c> blocks may frame, beside the bare and <c>www</c> names the host frames anyway.
+    /// For a label <c>preview</c> and a service on <c>example.com</c>, the host also allows <c>https://preview.example.com</c>.
+    /// The domains are those of the reader's active services on products the operator bound to the plugin, never a domain the
+    /// plugin names, so a label cannot reach another domain. Each entry is one DNS label (see <see cref="PluginFrameSubdomains"/>):
+    /// lowercase letters, digits and inner hyphens, no dot and no wildcard, at most <see cref="PluginFrameSubdomains.MaxCount"/>
+    /// of them. A missing or <c>null</c> <c>frameSubdomains</c> reads as an empty list. Since 3.21.0; a host built on an earlier
+    /// version ignores the member, so a plugin that relies on it sets <c>minHostVersion</c> to the first host release that reads it.
+    /// </summary>
+    public IReadOnlyList<string> FrameSubdomains
+    {
+        get => _frameSubdomains;
+        init => _frameSubdomains = value ?? [];
     }
 
     /// <summary>Gets a value indicating whether this plugin should appear in the Apps &amp; Integrations list.</summary>
