@@ -95,6 +95,7 @@ public static partial class PluginManifestChecker
             ?? CheckPages(PluginArea.Admin, manifest.Ui.Admin, options)
             ?? CheckSlots(manifest.Ui.Slots, options)
             ?? CheckTags(manifest.Tags)
+            ?? CheckFrameSubdomains(manifest.FrameSubdomains)
             ?? CheckHostVersions(manifest.MinHostVersion, manifest.MaxHostVersion)
             ?? CheckSdkPackageVersion(manifest.SdkPackageVersion, manifest.MinHostVersion)
             ?? CheckChangelog(manifest.Changelog)
@@ -804,6 +805,41 @@ public static partial class PluginManifestChecker
             if (!seen.Add(tag))
             {
                 return new PluginManifestViolation(PluginManifestRule.TagsInvalid, $"tags: '{tag}' is listed more than once");
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Checks the <c>frameSubdomains</c> list: at most <see cref="PluginFrameSubdomains.MaxCount"/> labels, each one well
+    /// formed DNS label, none twice. The host joins each label to the reader's own service domains, so a dot or a wildcard
+    /// would let a label reach past the one name under such a domain it is meant to add.
+    /// </summary>
+    /// <param name="labels">The manifest's labels.</param>
+    /// <returns>The first violation, or <see langword="null"/>.</returns>
+    private static PluginManifestViolation? CheckFrameSubdomains(IReadOnlyList<string> labels)
+    {
+        if (labels.Count > PluginFrameSubdomains.MaxCount)
+        {
+            return new PluginManifestViolation(
+                PluginManifestRule.FrameSubdomainsInvalid,
+                $"frameSubdomains: at most {PluginFrameSubdomains.MaxCount} labels are allowed");
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var label in labels)
+        {
+            if (!PluginFrameSubdomains.IsWellFormed(label))
+            {
+                return new PluginManifestViolation(
+                    PluginManifestRule.FrameSubdomainsInvalid,
+                    $"frameSubdomains: a label is 1 to {PluginFrameSubdomains.MaxLength} lowercase letters, digits and inner hyphens, with no dot or wildcard");
+            }
+
+            if (!seen.Add(label))
+            {
+                return new PluginManifestViolation(PluginManifestRule.FrameSubdomainsInvalid, $"frameSubdomains: '{label}' is listed more than once");
             }
         }
 

@@ -404,6 +404,61 @@ public sealed class PluginManifestCheckerTests
         AssertBreaks("\"tags\": [\"backup\\n\"]", PluginManifestRule.TagsInvalid);
     }
 
+    /// <summary>A manifest with no or a <c>null</c> <c>frameSubdomains</c> reads an empty list and passes.</summary>
+    [Fact]
+    public void Validate_NoFrameSubdomains_PassesWithEmptyList()
+    {
+        ManifestJson.Read().FrameSubdomains.Should().BeEmpty();
+        ManifestJson.Read("\"frameSubdomains\": null").FrameSubdomains.Should().BeEmpty();
+        Check("\"frameSubdomains\": null").Should().BeNull();
+    }
+
+    /// <summary>Well formed labels are read in order and pass, including one character, 63 characters and a full list.</summary>
+    [Fact]
+    public void Validate_GoodFrameSubdomains_ReadAndPass()
+    {
+        var longest = new string('a', 63);
+        ManifestJson.Read("\"frameSubdomains\": [\"preview\", \"p\", \"edit-2\", \"" + longest + "\"]").FrameSubdomains
+            .Should().Equal("preview", "p", "edit-2", longest);
+        Check("\"frameSubdomains\": [\"preview\", \"p\", \"edit-2\", \"" + longest + "\"]").Should().BeNull();
+        Check("\"frameSubdomains\": [" + string.Join(",", Enumerable.Range(0, 10).Select(i => "\"l" + i + "\"")) + "]").Should().BeNull();
+    }
+
+    /// <summary>
+    /// A label that is empty, has a dot, a wildcard, upper case, an edge hyphen, a port, a scheme, a space, an underscore or a
+    /// line break breaks the rule: each would let the label name something other than one host under the reader's domain.
+    /// </summary>
+    /// <param name="label">The label, as JSON string content.</param>
+    [Theory]
+    [InlineData("")]
+    [InlineData("*")]
+    [InlineData("*.preview")]
+    [InlineData("a.b")]
+    [InlineData("preview.")]
+    [InlineData("Preview")]
+    [InlineData("-preview")]
+    [InlineData("preview-")]
+    [InlineData("preview:443")]
+    [InlineData("https://preview")]
+    [InlineData("pre view")]
+    [InlineData("pre_view")]
+    [InlineData("preview\\n")]
+    [InlineData("xn--pr\\u00e9")]
+    public void Validate_BadFrameSubdomain_BreaksFrameSubdomainsInvalid(string label)
+    {
+        AssertBreaks("\"frameSubdomains\": [\"" + label + "\"]", PluginManifestRule.FrameSubdomainsInvalid);
+    }
+
+    /// <summary>A <c>null</c> entry, a label of 64 characters, a repeat and more than ten labels break the rule.</summary>
+    [Fact]
+    public void Validate_FrameSubdomainsNullLongRepeatedOrTooMany_BreakFrameSubdomainsInvalid()
+    {
+        AssertBreaks("\"frameSubdomains\": [null]", PluginManifestRule.FrameSubdomainsInvalid);
+        AssertBreaks("\"frameSubdomains\": [\"" + new string('a', 64) + "\"]", PluginManifestRule.FrameSubdomainsInvalid);
+        AssertBreaks("\"frameSubdomains\": [\"preview\", \"preview\"]", PluginManifestRule.FrameSubdomainsInvalid);
+        AssertBreaks("\"frameSubdomains\": [" + string.Join(",", Enumerable.Range(0, 11).Select(i => "\"l" + i + "\"")) + "]", PluginManifestRule.FrameSubdomainsInvalid);
+    }
+
     /// <summary>A manifest without the host range and changelog reads them as null and stays valid.</summary>
     [Fact]
     public void Validate_NoHostRangeOrChangelog_ReadsNullAndPasses()

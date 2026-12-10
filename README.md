@@ -1030,6 +1030,7 @@ code runs. Every block is optional and an absent or `null` block reads as empty.
 | `ui.slots` | Content for the slots the host offers: `id` (the widget id, unique within the plugin), `slot`, `view` and optional `title`, `order` (lowest first), `permission` (client slots only), `productIds` (show only for services of these products; empty means every product) and `contextKeys` (the slot context the widget needs, for example `serviceId`). |
 | `domainFields` | Registrar plugins only: the extra registrant fields a zone needs, per set of `zones`, `holder`, `operations` and `fields` (see "Registrar plugins"). |
 | `externalOrigins` | The web origins the plugin's pages may load content from or link to. |
+| `frameSubdomains` | Since 3.21.0: host labels (for example `["preview"]`) a `preview` block may frame under the reader's own service domains, beside the bare and `www` names. The host joins each label only to the domains of the reader's active services on products bound to the plugin, so `preview` with a service on `example.com` allows `https://preview.example.com` and nothing under any other domain. Each entry is one DNS label: 1 to 63 lowercase letters, digits and inner hyphens, no dot and no wildcard; at most 10 (`PluginFrameSubdomains`). An older host ignores the member. |
 
 A version 2 manifest declares `"sdkVersion": "1.0"`. The host accepts exactly that value today and skips or
 refuses a plugin that declares another, whatever package version it was built with; the value moves only when the

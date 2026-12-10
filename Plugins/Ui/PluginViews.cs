@@ -54,7 +54,8 @@ namespace Hostpanel.Sdk.Plugins.Ui;
 /// nests inside a split. <c>preview</c>, on a client page only, shows one absolute address in a sandboxed frame:
 /// <c>{ "kind": "preview", "size": "desktop", "sources": [ { "id": "live", "label": "site.live", "route": { "method": "get", "path": "/site" }, "field": "liveUrl" } ] }</c>.
 /// The panel reads the selected source's GET route and shows the address only when its origin is one the host allows for
-/// the reader: a manifest <c>externalOrigins</c> entry or a domain of the reader's own hosting services. Anything else
+/// the reader: a manifest <c>externalOrigins</c> entry, or a domain of the reader's own hosting services (bare, <c>www</c>, or since
+/// 3.21.0 a label the manifest lists in <c>frameSubdomains</c> under it, for example <c>preview.example.com</c>). Anything else
 /// shows nothing. A plugin cannot widen the allowed origins or the sandbox flags of the frame.
 /// </para>
 /// <para>
