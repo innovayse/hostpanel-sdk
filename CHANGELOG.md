@@ -5,6 +5,15 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.22.0]
+
+The member below is new, so a plugin built on 3.21.x compiles and loads unchanged. A host built on an earlier version does not treat `voice` as a route reference, so a plugin whose chat declares one sets `minHostVersion` to the first host release that reads it (0.14.0); an older host shows the chat without a microphone.
+
+### Added
+
+- `PluginViews.RouteProperties` holds `voice`: a `chat` block may name a POST route that turns a clip recorded at the chat's microphone into text for the message field. The host sends `{ "audio": base64, "mimeType": string }` (the clip and its container, such as `audio/webm`) and reads `{ "text": string }`; nothing is sent as a message. Like `send` and `history`, the route must be one the plugin declares, in the area of the page that shows the view. Example: `"voice": { "method": "post", "path": "/services/{serviceId}/site/chat/voice" }`.
+- `PluginSdkHostReleases` has the row for SDK 3.22.0 (host release 0.14.0).
+
 ## [3.21.0]
 
 Every member below is new or optional, so a plugin built on 3.20.x compiles and loads unchanged. A host built on an earlier version ignores the new manifest member, so a plugin that relies on it sets `minHostVersion` to the first host release that reads it (0.13.0).

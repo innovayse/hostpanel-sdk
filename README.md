@@ -1093,7 +1093,8 @@ a page shows and the plugin routes it calls, and the panel renders it. The shape
   `text`), at any depth, is a label: a key of the manifest `locales` or plain text, like a menu `label`. The host
   replaces it with its text in the caller's language, English when that language lacks the key, before the document
   reaches a panel, so a panel never sees a key.
-- **Route references.** An object under a member of `PluginViews.RouteProperties` (`route`, `send`, `history`), at any
+- **Route references.** An object under a member of `PluginViews.RouteProperties` (`route`, `send`, `history`, and since
+  3.22.0 a chat's `voice`), at any
   depth, names one route of the plugin as a `PluginViewRoute`: `{ "method": "post", "path": "/services/{serviceId}/site/publish" }`.
   Routes have no ids, so a view names a route by method and the path template exactly as `api` declares it. The area
   is the one of the page or slot that shows the view (a client page uses `api.client`, an admin page `api.admin`, a
