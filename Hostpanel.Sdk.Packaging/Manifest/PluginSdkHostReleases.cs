@@ -23,6 +23,7 @@ public static class PluginSdkHostReleases
         (Parse("3.18.0"), Parse("0.11.0")),
         (Parse("3.20.2"), Parse("0.12.0")),
         (Parse("3.21.0"), Parse("0.13.0")),
+        (Parse("3.22.0"), Parse("0.15.0")),
     ];
 
     /// <summary>Finds the first host release whose SDK is at least as new as the one a plugin was built against.</summary>

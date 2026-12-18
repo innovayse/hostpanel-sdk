@@ -67,7 +67,7 @@ public sealed class PluginHostingApiTests
     [Fact]
     public void HostingCapabilities_KeepTheirValues()
     {
-        var capabilities = new PluginHostingCapabilities(true, false, true, ["8.2", "8.3"]);
+        var capabilities = new PluginHostingCapabilities(true, false, true, ["8.2", "8.3"], []);
 
         capabilities.Ssh.Should().BeTrue();
         capabilities.Websites.Should().BeFalse();
