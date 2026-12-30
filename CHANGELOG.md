@@ -5,6 +5,28 @@ All notable changes to the `Hostpanel.Sdk` package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.24.0]
+
+Every member below is new, so a plugin built on 3.23.x compiles and loads unchanged. A host built on an earlier version refuses a manifest that names the `fulfilment` capability or the `sales` host access kind and does not offer the sales API, so a plugin that uses either sets `minHostVersion` to 0.23.0.
+
+### Added
+
+- `PluginCapabilities.Fulfilment` (`fulfilment`): a plugin of any type that declares it and implements `IFulfilmentPlugin` receives the fulfilment calls. Plugins of the `Fulfilment` type receive them as before.
+- `IPluginHostSalesApi` (type-test `call.Host`), with `PluginOfferSpec` and `PluginOffer`: one-off products the plugin owns, sold through the host's checkout. A saved offer has the SKU `{pluginId}:{key}`, and its paid line carries no `BillingCycle`. `PluginOffer.Metadata` answers the owning plugin with the metadata it saved. Saving an offer needs the plugin to take fulfilment (the capability or the `Fulfilment` type), otherwise it is `NotAllowed`.
+- `InvoiceRefundedContext.InvoiceTotal`, and `InvoiceTotal`, `AmountRefunded`, `TaxRate` and `Language` (the admin's language, for the reason of a cap) on `RefundAdviceContext`.
+- A host of this release calls `OnInvoiceRefundedAsync` again for every further refund, with the cumulative `RefundedAmount`.
+- `PluginHostAccess.Sales` (`sales`), the host access kind the sales API needs; it is in `PluginHostAccess.All`.
+- `PluginSdkHostReleases` has the row for SDK 3.24.0 (host release 0.23.0).
+
+## [3.23.0]
+
+The member below is new, so a plugin built on 3.22.x compiles and loads unchanged. A host built on an earlier version does not treat `voice` as a route reference, so a plugin whose chat declares one sets `minHostVersion` to the first host release that reads it (0.16.0); an older host shows the chat without a microphone.
+
+### Added
+
+- `PluginViews.RouteProperties` holds `voice`: a `chat` block may name a POST route that turns a clip recorded at the chat's microphone into text for the message field. The host sends `{ "audio": base64, "mimeType": string }` (the clip and its container, such as `audio/webm`) and reads `{ "text": string }`; nothing is sent as a message. Like `send` and `history`, the route must be one the plugin declares, in the area of the page that shows the view. Example: `"voice": { "method": "post", "path": "/services/{serviceId}/site/chat/voice" }`.
+- `PluginSdkHostReleases` has the row for SDK 3.23.0 (host release 0.16.0).
+
 ## [3.22.0]
 
 A plugin that only reads `PluginHostingCapabilities` compiles and loads unchanged. Code that constructs it (a test double of the host) passes the new `SharedZones` argument. A host older than 0.15.0 reports no shared zone, so a plugin that relies on one sets `minHostVersion` to 0.15.0.

@@ -1,7 +1,8 @@
 namespace Hostpanel.Sdk.Plugins.Fulfilment;
 
 /// <summary>
-/// Contract for a fulfilment plugin (<see cref="Enums.PluginType.Fulfilment"/>). The host records a
+/// Contract for a fulfilment plugin: one of type <see cref="Enums.PluginType.Fulfilment"/>, or of any type that declares
+/// <see cref="Manifest.PluginCapabilities.Fulfilment"/>. The host records a
 /// fulfilment row in the payment's own transaction and delivers it here at least once, with
 /// retries; every method must therefore be idempotent on <c>InvoiceId</c>. A thrown exception
 /// marks the attempt failed and schedules a retry; returning normally marks it done.
@@ -20,7 +21,11 @@ public interface IFulfilmentPlugin
     /// <returns>The cap; the host takes the smallest cap across plugins.</returns>
     Task<RefundAdvice> AdviseRefundAsync(RefundAdviceContext context, CancellationToken ct);
 
-    /// <summary>The money moved back; reverse the fulfilment.</summary>
+    /// <summary>
+    /// Money moved back; reverse the fulfilment. Called again for every further refund of the same invoice:
+    /// <see cref="InvoiceRefundedContext.RefundedAmount"/> is cumulative, everything refunded so far, so bring what was
+    /// delivered in line with that total rather than taking it off once more.
+    /// </summary>
     /// <param name="context">The invoice and the refunded amount.</param>
     /// <param name="ct">Cancellation token.</param>
     /// <returns>A task that completes when the reversal is done.</returns>
