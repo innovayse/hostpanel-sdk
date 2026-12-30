@@ -31,6 +31,12 @@ public sealed partial record RefundAdviceContext(
     public decimal InvoiceTotal { get; init; }
 
     /// <summary>
+    /// The account credit that paid a part of the invoice, in its currency. <see cref="InvoiceTotal"/> is already without
+    /// it, so the two together are what the client gave for the whole invoice. Since 3.24.0.
+    /// </summary>
+    public decimal AccountCredit { get; init; }
+
+    /// <summary>
     /// What was already refunded on the invoice before this request, gateway refunds still waiting for their payout
     /// included; <see cref="RequestedAmount"/> comes on top. Since 3.24.0.
     /// </summary>

@@ -13,7 +13,7 @@ Every member below is new, so a plugin built on 3.23.x compiles and loads unchan
 
 - `PluginCapabilities.Fulfilment` (`fulfilment`): a plugin of any type that declares it and implements `IFulfilmentPlugin` receives the fulfilment calls. Plugins of the `Fulfilment` type receive them as before.
 - `IPluginHostSalesApi` (type-test `call.Host`), with `PluginOfferSpec` and `PluginOffer`: one-off products the plugin owns, sold through the host's checkout. A saved offer has the SKU `{pluginId}:{key}`, and its paid line carries no `BillingCycle`. `PluginOffer.Metadata` answers the owning plugin with the metadata it saved. Saving an offer needs the plugin to take fulfilment (the capability or the `Fulfilment` type), otherwise it is `NotAllowed`.
-- `InvoiceRefundedContext.InvoiceTotal`, and `InvoiceTotal`, `AmountRefunded`, `TaxRate` and `Language` (the admin's language, for the reason of a cap) on `RefundAdviceContext`.
+- `InvoiceRefundedContext.InvoiceTotal` and `AccountCredit`, and `InvoiceTotal`, `AccountCredit`, `AmountRefunded`, `TaxRate` and `Language` (the admin's language, for the reason of a cap) on `RefundAdviceContext`.
 - A host of this release calls `OnInvoiceRefundedAsync` again for every further refund, with the cumulative `RefundedAmount`.
 - `PluginHostAccess.Sales` (`sales`), the host access kind the sales API needs; it is in `PluginHostAccess.All`.
 - `PluginSdkHostReleases` has the row for SDK 3.24.0 (host release 0.23.0).
