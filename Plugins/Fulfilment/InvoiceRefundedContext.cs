@@ -33,4 +33,10 @@ public sealed partial record InvoiceRefundedContext(
     /// taken off: the most that can ever be refunded. <see cref="Lines"/> are net of tax and hold product lines only. Since 3.24.0.
     /// </summary>
     public decimal InvoiceTotal { get; init; }
+
+    /// <summary>
+    /// The account credit that paid a part of the invoice, in its currency. <see cref="InvoiceTotal"/> is already without
+    /// it, so the two together are what the client gave for the whole invoice. Since 3.24.0.
+    /// </summary>
+    public decimal AccountCredit { get; init; }
 }
