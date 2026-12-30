@@ -203,7 +203,7 @@ public sealed class PluginManifest
     }
 
     /// <summary>
-    /// Gets the kinds of access to a client's hosting the plugin asks for, named in <see cref="Host.PluginHostAccess"/>
+    /// Gets the kinds of access the plugin asks the host for, named in <see cref="Host.PluginHostAccess"/>
     /// (for example <c>ssh</c>); empty when it asks for none. A missing or <c>null</c> <c>hostAccess</c> in the JSON
     /// reads as an empty list. The admin plugins page shows each entry.
     /// </summary>

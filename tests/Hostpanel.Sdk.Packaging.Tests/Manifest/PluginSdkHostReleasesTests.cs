@@ -34,6 +34,9 @@ public sealed class PluginSdkHostReleasesTests
     [InlineData("3.21.0", "0.13.0")]
     [InlineData("3.21.1", "0.15.0")]
     [InlineData("3.22.0", "0.15.0")]
+    [InlineData("3.22.1", "0.16.0")]
+    [InlineData("3.23.0", "0.16.0")]
+    [InlineData("3.24.0", "0.23.0")]
     public void FirstHostShipping_KnownSdk_ReturnsTheFirstHostThatCarriesIt(string sdk, string host)
     {
         PluginVersion.TryParse(sdk, out var sdkVersion).Should().BeTrue();

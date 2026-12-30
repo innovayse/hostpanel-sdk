@@ -26,4 +26,11 @@ public sealed partial record InvoiceRefundedContext(
     decimal RefundedAmount,
     string Currency,
     string? TransactionReference,
-    DateTimeOffset RefundedAt);
+    DateTimeOffset RefundedAt)
+{
+    /// <summary>
+    /// The invoice's total in its currency, tax and lines of no product (a domain, a fee) included and applied account credit
+    /// taken off: the most that can ever be refunded. <see cref="Lines"/> are net of tax and hold product lines only. Since 3.24.0.
+    /// </summary>
+    public decimal InvoiceTotal { get; init; }
+}
