@@ -223,4 +223,12 @@ public static class PluginCapabilities
     /// its login and profile pages and runs the flow around it. Since 3.19.0.
     /// </summary>
     public const string SignIn = "signIn";
+
+    /// <summary>
+    /// Any plugin type may declare it. It means the plugin class also implements
+    /// <see cref="Hostpanel.Sdk.Plugins.Fulfilment.IFulfilmentPlugin"/>, so the host tells it about paid, refunded and lapsed
+    /// digital invoices. A plugin of type <see cref="Hostpanel.Sdk.Plugins.Enums.PluginType.Fulfilment"/> is told without
+    /// declaring it; the capability is for a plugin of another type that also delivers what it sells. Since 3.24.0.
+    /// </summary>
+    public const string Fulfilment = "fulfilment";
 }

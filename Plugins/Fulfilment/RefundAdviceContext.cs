@@ -22,4 +22,26 @@ public sealed partial record RefundAdviceContext(
     ExternalAccount? Account,
     IReadOnlyList<FulfilmentLine> Lines,
     decimal RequestedAmount,
-    string Currency);
+    string Currency)
+{
+    /// <summary>
+    /// The invoice's total in its currency, tax and lines of no product (a domain, a fee) included and applied account credit
+    /// taken off: the most that can ever be refunded. <see cref="Lines"/> are net of tax and hold product lines only. Since 3.24.0.
+    /// </summary>
+    public decimal InvoiceTotal { get; init; }
+
+    /// <summary>
+    /// What was already refunded on the invoice before this request, gateway refunds still waiting for their payout
+    /// included; <see cref="RequestedAmount"/> comes on top. Since 3.24.0.
+    /// </summary>
+    public decimal AmountRefunded { get; init; }
+
+    /// <summary>The tax rate of the invoice in percent, such as 20. Since 3.24.0.</summary>
+    public decimal TaxRate { get; init; }
+
+    /// <summary>
+    /// The two-letter language of the admin who refunds, such as <c>en</c>: write <see cref="RefundAdvice.Reason"/> in it.
+    /// Since 3.24.0.
+    /// </summary>
+    public string Language { get; init; } = "en";
+}
